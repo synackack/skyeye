@@ -88,6 +88,10 @@ type Configuration struct {
 	PictureBroadcastInterval time.Duration
 	// EnableThreatMonitoring controls whether the controller will broadcast THREAT calls.
 	EnableThreatMonitoring bool
+	// EnableCheckIn controls whether automatic calls go only to players who CHECK IN.
+	EnableCheckIn bool
+	// MissionStateFile is the path of the file with takeoff places, airfields and ships, for PIGEONS and DIVERT. It may be empty.
+	MissionStateFile string
 	// ThreatMonitoringInterval is the cooldown period between THREAT calls.
 	ThreatMonitoringInterval time.Duration
 	// MandatoryThreatRadius is the brief range at which a THREAT call is mandatory.

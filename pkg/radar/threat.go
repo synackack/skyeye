@@ -69,17 +69,7 @@ func (r *Radar) Threats(coalition coalitions.Coalition) map[brevity.Group][]uint
 		}
 		threats[grp] = ids
 
-		// Pick a call format that best serves the filtered receiver set:
-		//   - 1 receiver                → BRAA from that receiver.
-		//   - tightly-grouped receivers → BRAA from the geographic midpoint, usable by all of them.
-		//   - otherwise                 → bullseye (default from enumerateGroups).
-		if len(receivers) == 1 {
-			r.setGroupBRAA(grp, receivers[0].LastKnown().Point)
-			continue
-		}
-		if origin, ok := r.getGroupBRAAOrigin(grp, receivers); ok {
-			r.setGroupBRAA(grp, origin)
-		}
+		r.setThreatFormat(grp, receivers)
 	}
 
 	result := make(map[brevity.Group][]uint64)

@@ -71,6 +71,8 @@ var (
 	automaticPictureInterval      time.Duration
 	enableThreatMonitoring        bool
 	threatMonitoringInterval      time.Duration
+	enableCheckIn                 bool
+	missionStateFile              string
 	threatMonitoringRequiresSRS   bool
 	mandatoryThreatRadiusNM       float64
 	threatBRAABearingSpreadDeg    float64
@@ -158,6 +160,8 @@ func init() {
 	skyeye.Flags().BoolVar(&enableAutomaticPicture, "auto-picture", true, "Enable automatic PICTURE broadcasts")
 	skyeye.Flags().DurationVar(&automaticPictureInterval, "auto-picture-interval", 2*time.Minute, "How often to broadcast PICTURE")
 	skyeye.Flags().BoolVar(&enableThreatMonitoring, "threat-monitoring", true, "Enable THREAT monitoring")
+	skyeye.Flags().BoolVar(&enableCheckIn, "enable-check-in", false, "Only broadcast THREAT, MERGED and FADED calls to players between CHECK IN and CHECK OUT")
+	skyeye.Flags().StringVar(&missionStateFile, "mission-state-file", "", "Path to the JSON file written by the mission script, for PIGEONS and DIVERT")
 	skyeye.Flags().DurationVar(&threatMonitoringInterval, "threat-monitoring-interval", 3*time.Minute, "How often to broadcast THREAT")
 	skyeye.Flags().Float64Var(&mandatoryThreatRadiusNM, "mandatory-threat-radius", 25, "Briefed radius for mandatory THREAT calls, in nautical miles")
 	skyeye.Flags().Float64Var(&threatBRAABearingSpreadDeg, "threat-braa-bearing-spread", 5, "Bearing spread threshold for THREAT call BRAA-vs-bullseye decision, in degrees")
@@ -469,6 +473,8 @@ func run(_ *cobra.Command, _ []string) {
 		PictureBroadcastInterval:      automaticPictureInterval,
 		EnableThreatMonitoring:        enableThreatMonitoring,
 		ThreatMonitoringInterval:      threatMonitoringInterval,
+		EnableCheckIn:                 enableCheckIn,
+		MissionStateFile:              missionStateFile,
 		ThreatMonitoringRequiresSRS:   threatMonitoringRequiresSRS,
 		MandatoryThreatRadius:         unit.Length(mandatoryThreatRadiusNM) * unit.NauticalMile,
 		ThreatBRAABearingSpread:       unit.Angle(threatBRAABearingSpreadDeg) * unit.Degree,

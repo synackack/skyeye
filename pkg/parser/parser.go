@@ -53,8 +53,11 @@ const (
 	alphaCheck string = "alpha"
 	bogeyDope  string = "bogey"
 	checkIn    string = "check in"
+	checkOut   string = "check out"
 	declare    string = "declare"
+	divert     string = "divert"
 	picture    string = "picture"
+	pigeons    string = "pigeons"
 	radioCheck string = "radio"
 	shopping   string = "shopping"
 	snaplock   string = "snaplock"
@@ -71,7 +74,7 @@ const (
 	commit string = "commit"
 )
 
-var requestWords = []string{radioCheck, alphaCheck, bogeyDope, declare, picture, spiked, strobe, snaplock, tripwire, shopping, vector}
+var requestWords = []string{radioCheck, alphaCheck, bogeyDope, declare, picture, spiked, strobe, snaplock, tripwire, shopping, vector, pigeons, divert}
 
 // findControllerCallsign searches for the GCI callsign in the given fields.
 // Returns the heard callsign, remaining text after it, and whether it was found.
@@ -90,21 +93,16 @@ func (p *Parser) findControllerCallsign(fields []string) (heard string, rest str
 	return "", "", false
 }
 
-// handleNoRequestWord handles cases where we heard the GCI callsign and pilot callsign
-// but couldn't identify a specific request word.
-func handleNoRequestWord(tx, pilotCallsign string) any {
-	if strings.Contains(tx, checkIn) {
-		return &brevity.CheckInRequest{Callsign: pilotCallsign}
-	}
-	return &brevity.UnableToUnderstandRequest{Callsign: pilotCallsign}
-}
-
 // parseRequestWithArgs attempts to parse a request that requires additional arguments
 // beyond the request word itself (e.g., BOGEY DOPE, DECLARE, SPIKED).
 func (p *Parser) parseRequestWithArgs(requestWord, pilotCallsign string, requestArgs []string) any {
 	stream := token.New(strings.Join(requestArgs, " "))
 
 	switch requestWord {
+	case pigeons:
+		return parsePigeons(pilotCallsign, requestArgs)
+	case divert:
+		return &brevity.DivertRequest{Callsign: pilotCallsign}
 	case bogeyDope:
 		if request, ok := parseBogeyDope(pilotCallsign, stream); ok {
 			return request
@@ -221,6 +219,17 @@ func (p *Parser) Parse(tx string) any {
 		before, requestArgs = fields[:idx], fields[idx+1:]
 	}
 
+	// CHECK IN and CHECK OUT are two words, and another request can follow in the same transmission.
+	check, checkIdx := findCheckPhrase(fields)
+	var checkArgs []string
+	if check != noCheckPhrase {
+		checkArgs = fields[checkIdx+2:]
+		if requestWord != "" && idx > checkIdx {
+			checkArgs = fields[checkIdx+2 : idx]
+		}
+		before = before[:min(len(before), checkIdx)]
+	}
+
 	heard, rest, ok := p.findControllerCallsign(before)
 
 	if !ok {
@@ -259,11 +268,36 @@ func (p *Parser) Parse(tx string) any {
 		}
 		return &brevity.UnableToUnderstandRequest{}
 	}
-	if requestWord == "" {
-		logger.Trace().Msg("no request word found")
-		return handleNoRequestWord(tx, pilotCallsign)
+
+	if check == checkOutPhrase {
+		return &brevity.CheckOutRequest{Callsign: pilotCallsign}
 	}
 
+	var request any
+	if requestWord != "" {
+		event = logger.Debug()
+		if p.enableTextLogging {
+			event = event.Strs("args", requestArgs)
+		}
+		event.Msg("parsing request")
+		request = p.parseRequest(requestWord, pilotCallsign, requestArgs)
+	}
+	if check == checkInPhrase {
+		return &brevity.CheckInRequest{
+			Callsign: pilotCallsign,
+			Range:    parseCheckInRange(checkArgs),
+			FollowUp: request,
+		}
+	}
+	if request == nil {
+		logger.Trace().Msg("no request word found")
+		return &brevity.UnableToUnderstandRequest{Callsign: pilotCallsign}
+	}
+	return request
+}
+
+// parseRequest parses the request for the given request word.
+func (p *Parser) parseRequest(requestWord, pilotCallsign string, requestArgs []string) any {
 	switch requestWord {
 	case alphaCheck:
 		return &brevity.AlphaCheckRequest{Callsign: pilotCallsign}
@@ -276,12 +310,5 @@ func (p *Parser) Parse(tx string) any {
 	case shopping:
 		return &brevity.ShoppingRequest{Callsign: pilotCallsign}
 	}
-
-	event = logger.Debug()
-	if p.enableTextLogging {
-		event = event.Strs("args", requestArgs)
-	}
-	event.Msg("parsing request arguments")
-
 	return p.parseRequestWithArgs(requestWord, pilotCallsign, requestArgs)
 }

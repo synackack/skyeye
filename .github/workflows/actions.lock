@@ -3,6 +3,10 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/fork.yaml':
+        - 'actions/checkout@v6.1.0'
+        - 'actions/upload-artifact@v5.0.0'
+        - 'msys2/setup-msys2@v2.33.0'
     '.github/workflows/skyeye.yaml':
         - 'actions/attest-build-provenance@v1.4.4'
         - 'actions/checkout@v6.1.0'

@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"fmt"
 	"math/rand/v2"
 
 	"github.com/dharmab/skyeye/pkg/brevity"
@@ -23,6 +24,29 @@ func (c *Composer) ComposeCheckInResponse(response brevity.CheckInResponse) Natu
 	}
 
 	reply := c.composeCallsigns(response.Callsign) + replies[rand.IntN(len(replies))]
+	return NaturalLanguageResponse{
+		Subtitle: reply,
+		Speech:   reply,
+	}
+}
+
+// ComposeThreatCheckInResponse constructs natural language brevity for acknowledging a CHECK IN. It reads back the threat range.
+func (c *Composer) ComposeThreatCheckInResponse(response brevity.ThreatCheckInResponse) NaturalLanguageResponse {
+	alphaCheck := c.ComposeAlphaCheckResponse(brevity.AlphaCheckResponse{
+		Callsign: response.Callsign,
+		Status:   true,
+		Location: response.Location,
+	})
+	threatRange := fmt.Sprintf(". Threat range %.0f.", response.Range.NauticalMiles())
+	return NaturalLanguageResponse{
+		Subtitle: alphaCheck.Subtitle + threatRange,
+		Speech:   alphaCheck.Speech + threatRange,
+	}
+}
+
+// ComposeCheckOutResponse constructs natural language brevity for acknowledging a CHECK OUT.
+func (c *Composer) ComposeCheckOutResponse(response brevity.CheckOutResponse) NaturalLanguageResponse {
+	reply := fmt.Sprintf("%s, %s, roger.", c.composeCallsigns(response.Callsign), c.composeCallsigns(c.Callsign))
 	return NaturalLanguageResponse{
 		Subtitle: reply,
 		Speech:   reply,

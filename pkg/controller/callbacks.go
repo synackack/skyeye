@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"slices"
+
 	"github.com/dharmab/skyeye/pkg/brevity"
 	"github.com/dharmab/skyeye/pkg/coalitions"
 	"github.com/dharmab/skyeye/pkg/traces"
@@ -16,6 +18,9 @@ func (c *Controller) handleStarted() {
 	c.merges.reset()
 	c.threatCooldowns.reset()
 	c.mergeCooldowns.reset()
+	if c.checkIns != nil {
+		c.checkIns.reset()
+	}
 	c.wasLastPictureClean = false
 }
 
@@ -34,7 +39,9 @@ func (c *Controller) handleFaded(location orb.Point, group brevity.Group, coalit
 		brevity.Aircraft,
 		[]uint64{},
 	)
-	isNearFriendly := len(nearbyFriendlies) > 0
+	isNearFriendly := slices.ContainsFunc(nearbyFriendlies, func(friendly brevity.Group) bool {
+		return slices.ContainsFunc(friendly.ObjectIDs(), c.wantsCalls)
+	})
 
 	if isHostile && isNearFriendly && areHumansOnFrequency {
 		log.Info().Stringer("group", group).Msg("broadcasting FADED call")
@@ -58,4 +65,7 @@ func (c *Controller) remove(id uint64) {
 	c.threatCooldowns.remove(id)
 	c.mergeCooldowns.remove(id)
 	c.merges.remove(id)
+	if c.checkIns != nil {
+		c.checkIns.remove(id)
+	}
 }

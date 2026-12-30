@@ -189,6 +189,70 @@ YELLOW 13: "Goliath Yellow One Three alpha"
 GOLIATH: "Yellow One Three, Goliath, contact, alpha check bullseye 088/5"
 ```
 
+### CHECK IN
+
+Keyword: `CHECK IN` or `CHECKING IN`
+
+Function: Starts THREAT, MERGED and FADED calls for you. The GCI replies with an ALPHA CHECK and your threat range. This is only available if the server enables it.
+
+Use: Say it when you come up on frequency. You can say the range within which you want THREAT calls, from 5 to 100 nautical miles. The default is 25. Check in again to change it. You can make another request in the same transmission.
+
+Examples:
+
+```
+VIPER 1-1: "Darkstar, Viper One One, check in."
+DARKSTAR: "Viper One One, Darkstar, contact, alpha check bullseye 270/30. Threat range 25."
+
+VIPER 1-1: "Darkstar, Viper One One, checking in, 40 miles."
+DARKSTAR: "Viper One One, Darkstar, contact, alpha check bullseye 270/30. Threat range 40."
+```
+
+Remarks:
+
+- Each threat is called once, and again if it leaves your range and comes back.
+- Your check in also ends if you land for more than two minutes, are shot down, or change aircraft.
+
+### CHECK OUT
+
+Keyword: `CHECK OUT` or `CHECKING OUT`
+
+Function: Stops the calls that CHECK IN started.
+
+```
+VIPER 1-1: "Darkstar, Viper One One, checking out."
+DARKSTAR: "Viper One One, Darkstar, roger."
+```
+
+### PIGEONS
+
+Keyword: `PIGEONS`
+
+Function: The GCI gives you the magnetic bearing and range to home plate, which is the airfield or ship where you last took off. You can also name a friendly ship or airfield, or say `MOTHER` for the ship you launched from. This is only available if the mission runs SkyEye's mission script.
+
+```
+VIPER 1-1: "Darkstar, Viper One One, pigeons."
+DARKSTAR: "Viper One One, pigeons Ramstein 240/85."
+
+VIPER 1-1: "Darkstar, Viper One One, pigeons Roosevelt."
+DARKSTAR: "Viper One One, pigeons Roosevelt 010/120."
+```
+
+Remarks:
+
+- If you started in the air, the GCI doesn't know your home plate until you land and take off again.
+- If your home plate was captured or sunk, the GCI says so and gives you a divert field.
+
+### DIVERT
+
+Keyword: `DIVERT`
+
+Function: The GCI gives you the magnetic bearing and range to the nearest friendly airfield. Helicopters can also be sent to a helicopter base.
+
+```
+VIPER 1-1: "Darkstar, Viper One One, request divert."
+DARKSTAR: "Viper One One, divert Hahn, 265/40."
+```
+
 ### VECTOR
 
 Keyword: `VECTOR`

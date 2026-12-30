@@ -192,6 +192,18 @@
 # this based on mission requirements and player skill level.
 #mandatory-threat-radius: 25
 #
+# You can make automatic calls personal. When enable-check-in is true, THREAT,
+# MERGED and FADED calls are only broadcast for players who CHECK IN, until they
+# CHECK OUT. Players can say their own threat range, such as "check in, 40
+# miles". The mandatory-threat-radius is the range for players who don't.
+# threat-monitoring must also be true.
+#enable-check-in: false
+#
+# PIGEONS and DIVERT need to know where players took off, and which airfields
+# and ships each side holds. Run dcs/mission-state.lua in the mission, and
+# set this to the path of the file that it writes.
+#mission-state-file: 'C:\path\to\mission-state.json'
+#
 # The GCI may issue threat calls using either BRAA or Bullseye format.
 # - If there is only one friendly aircraft in the area and on the controller's
 #   frequency, the call always uses BRAA format.

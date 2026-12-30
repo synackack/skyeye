@@ -72,6 +72,14 @@ type Controller struct {
 	// threatMonitoringRequiresSRS enforces that threat calls are only broadcast when the relevant friendly aircraft are on frequency.
 	threatMonitoringRequiresSRS bool
 
+	// checkIns tracks which players checked in for automatic calls. It is nil if automatic calls go to everyone.
+	checkIns *checkInTracker
+	// defaultCheckInRange is the threat range for players who check in without saying a range.
+	defaultCheckInRange unit.Length
+
+	// missionStateFile is the path of the file with takeoff places, airfields and ships. It may be empty.
+	missionStateFile string
+
 	// merges tracks which contacts are in the merge.
 	merges *mergeTracker
 	// mergeCooldowns tracks the next time a merge call may be published for each friendly.

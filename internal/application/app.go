@@ -213,6 +213,10 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 		config.ThreatMonitoringRequiresSRS,
 		config.Locations,
 	)
+	if config.EnableCheckIn {
+		gciController.EnableCheckIn(config.MandatoryThreatRadius)
+	}
+	gciController.SetMissionStateFile(config.MissionStateFile)
 
 	log.Info().Msg("constructing response composer")
 	responseComposer := composer.Composer{Callsign: config.Callsign}

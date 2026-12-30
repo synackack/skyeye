@@ -62,6 +62,10 @@ func (c *Controller) broadcastThreats(ctx context.Context) {
 	if !c.enableThreatMonitoring {
 		return
 	}
+	if c.IsCheckInEnabled() {
+		c.broadcastPersonalThreats(ctx, time.Now())
+		return
+	}
 	threats := c.scope.Threats(c.coalition.Opposite())
 	for hostileGroup, friendIDs := range threats {
 		c.broadcastThreat(ctx, hostileGroup, friendIDs)

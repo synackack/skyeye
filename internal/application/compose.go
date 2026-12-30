@@ -39,6 +39,10 @@ func (a *Application) composeCall(ctx context.Context, call any, out chan<- Mess
 		response = a.composer.ComposeBogeyDopeResponse(c)
 	case brevity.CheckInResponse:
 		response = a.composer.ComposeCheckInResponse(c)
+	case brevity.ThreatCheckInResponse:
+		response = a.composer.ComposeThreatCheckInResponse(c)
+	case brevity.CheckOutResponse:
+		response = a.composer.ComposeCheckOutResponse(c)
 	case brevity.DeclareResponse:
 		response = a.composer.ComposeDeclareResponse(c)
 	case brevity.FadedCall:
@@ -47,6 +51,8 @@ func (a *Application) composeCall(ctx context.Context, call any, out chan<- Mess
 		response = a.composer.ComposeNegativeRadarContactResponse(c)
 	case brevity.PictureResponse:
 		response = a.composer.ComposePictureResponse(c)
+	case brevity.PigeonsResponse:
+		response = a.composer.ComposePigeonsResponse(c)
 	case brevity.RadioCheckResponse:
 		response = a.composer.ComposeRadioCheckResponse(c)
 	case brevity.ShoppingResponse:

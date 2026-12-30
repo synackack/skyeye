@@ -214,6 +214,9 @@ func (c *Controller) createMergedCall(friendlies []*trackfiles.Trackfile) brevit
 		Callsigns: make([]string, 0),
 	}
 	for _, friendly := range friendlies {
+		if !c.wantsCalls(friendly.Contact.ID) {
+			continue
+		}
 		call.Callsigns = c.addFriendlyToBroadcast(call.Callsigns, friendly)
 	}
 	call.Callsigns = collateCallsigns(call.Callsigns, c.getFriendlyCallsigns())

@@ -142,6 +142,37 @@ func (h *controllerTestHarness) insertAircraft(t *testing.T, name, acmiName stri
 	}, time.Second, 5*time.Millisecond, "radar did not ingest trackfile for %s in time", name)
 }
 
+// moveAircraft pushes an update for an existing aircraft and waits for the radar to apply it.
+func (h *controllerTestHarness) moveAircraft(t *testing.T, id uint64, point orb.Point, agl unit.Length) {
+	t.Helper()
+	tf := h.rdr.FindUnit(id)
+	if !assert.NotNil(t, tf) {
+		return
+	}
+	frame := trackfiles.Frame{
+		// A long interval gives a low speed.
+		Time:     tf.LastKnown().Time.Add(24 * time.Hour),
+		Point:    point,
+		Altitude: agl,
+		AGL:      &agl,
+		Heading:  90 * unit.Degree,
+	}
+	h.updates <- sim.Updated{Labels: tf.Contact, Frame: frame}
+	assert.Eventually(t, func() bool {
+		return h.rdr.FindUnit(id).LastKnown().Time.Equal(frame.Time)
+	}, time.Second, 5*time.Millisecond)
+}
+
+// expectNoCall checks that the calls channel is empty.
+func (h *controllerTestHarness) expectNoCall(t *testing.T) {
+	t.Helper()
+	select {
+	case c := <-h.calls:
+		t.Fatalf("unexpected call: %#v", c.Call)
+	default:
+	}
+}
+
 // expectResponse drains one response from the calls channel.
 func (h *controllerTestHarness) expectResponse(t *testing.T) any {
 	t.Helper()

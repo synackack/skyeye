@@ -38,14 +38,20 @@ func (a *Application) handleRequest(ctx context.Context, r any) {
 	case *brevity.BogeyDopeRequest:
 		a.controller.HandleBogeyDope(ctx, request)
 	case *brevity.CheckInRequest:
-		a.controller.HandleCheckIn(ctx, request)
+		a.handleCheckIn(ctx, request)
+	case *brevity.CheckOutRequest:
+		a.controller.HandleCheckOut(ctx, request)
 	case *brevity.CommitRequest:
 		logger.Info().Str("callsign", request.Callsign).Msg("ignoring COMMIT")
 		a.trace(ctx)
 	case *brevity.DeclareRequest:
 		a.controller.HandleDeclare(ctx, request)
+	case *brevity.DivertRequest:
+		a.controller.HandleDivert(ctx, request)
 	case *brevity.PictureRequest:
 		a.controller.HandlePicture(ctx, request)
+	case *brevity.PigeonsRequest:
+		a.controller.HandlePigeons(ctx, request)
 	case *brevity.RadioCheckRequest:
 		a.controller.HandleRadioCheck(ctx, request)
 	case *brevity.ShoppingRequest:
@@ -65,5 +71,32 @@ func (a *Application) handleRequest(ctx context.Context, r any) {
 	default:
 		logger.Error().Any("request", request).Msg("unable to route request to handler")
 		a.trace(traces.WithRequestError(ctx, errors.New("no route for request")))
+	}
+}
+
+// handleCheckIn routes a CHECK IN, and any request that was made in the same transmission.
+func (a *Application) handleCheckIn(ctx context.Context, request *brevity.CheckInRequest) {
+	if shouldAnswerCheckIn(request, a.controller.IsCheckInEnabled()) {
+		a.controller.HandleCheckIn(ctx, request)
+	}
+	if shouldAnswerFollowUp(request, a.controller.IsCheckInEnabled()) {
+		a.handleRequest(ctx, request.FollowUp)
+	}
+}
+
+// shouldAnswerCheckIn returns false if CHECK IN is only a greeting before another request.
+func shouldAnswerCheckIn(request *brevity.CheckInRequest, isCheckInEnabled bool) bool {
+	return isCheckInEnabled || request.FollowUp == nil
+}
+
+// shouldAnswerFollowUp returns false if there is no other request, or if the reply to the CHECK IN already answers it.
+func shouldAnswerFollowUp(request *brevity.CheckInRequest, isCheckInEnabled bool) bool {
+	switch request.FollowUp.(type) {
+	case nil:
+		return false
+	case *brevity.AlphaCheckRequest, *brevity.RadioCheckRequest:
+		return !isCheckInEnabled
+	default:
+		return true
 	}
 }

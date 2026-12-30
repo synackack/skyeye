@@ -1,0 +1,77 @@
+# Builds the Windows Vulkan package of this fork. The other builds of the upstream workflow run on main only.
+name: Fork
+on:
+  push:
+    branches: [personal-calls]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  build-windows-amd64-vulkan:
+    name: Build on Windows AMD64 (Vulkan)
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      GOROOT: /ucrt64/lib/go
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.1.0
+      - name: Set up MSYS2
+        uses: msys2/setup-msys2@v2.33.0
+        with:
+          msystem: UCRT64
+          install: |
+            base-devel
+            git
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-opus
+            mingw-w64-ucrt-x86_64-libsoxr
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-go
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-vulkan-headers
+            mingw-w64-ucrt-x86_64-vulkan-loader
+            mingw-w64-ucrt-x86_64-shaderc
+            mingw-w64-ucrt-x86_64-spirv-headers
+            zip
+      - name: Build whisper.cpp
+        uses: $/.github/actions/build-whisper
+        with:
+          os: windows
+          shell: msys2 {0}
+          make-args: GGML_VULKAN=1
+      - name: Build Skyeye
+        shell: msys2 {0}
+        run: make skyeye-vulkan
+      - name: Build Skyeye Scaler
+        shell: msys2 {0}
+        run: make skyeye-scaler.exe
+      - name: Smoke test
+        shell: msys2 {0}
+        run: ./skyeye-vulkan.exe --help
+      - name: Create dist
+        shell: msys2 {0}
+        run: |
+          mkdir -p dist/skyeye-windows-amd64-vulkan/docs/
+          cp skyeye-vulkan.exe dist/skyeye-windows-amd64-vulkan/skyeye.exe
+          cp skyeye-scaler.exe dist/skyeye-windows-amd64-vulkan/skyeye-scaler.exe
+          curl -fsL https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe -o winsw.exe
+          cp README.md dist/skyeye-windows-amd64-vulkan/README.md
+          cp LICENSE dist/skyeye-windows-amd64-vulkan/LICENSE
+          cp config.yaml dist/skyeye-windows-amd64-vulkan/config.yaml
+          cp docs/*.md dist/skyeye-windows-amd64-vulkan/docs/
+          cp winsw.exe dist/skyeye-windows-amd64-vulkan/skyeye-service.exe
+          cp init/winsw/skyeye-service.yml dist/skyeye-windows-amd64-vulkan/skyeye-service.yml
+          cp winsw.exe dist/skyeye-windows-amd64-vulkan/skyeye-scaler-service.exe
+          cp init/winsw/skyeye-scaler-service.yml dist/skyeye-windows-amd64-vulkan/skyeye-scaler-service.yml
+          cd dist
+          zip -r skyeye-windows-amd64-vulkan.zip skyeye-windows-amd64-vulkan
+      - name: Upload artifact
+        uses: actions/upload-artifact@v5.0.0
+        with:
+          name: skyeye-windows-amd64-vulkan.zip
+          path: dist/skyeye-windows-amd64-vulkan.zip
+          if-no-files-found: error
+          overwrite: true

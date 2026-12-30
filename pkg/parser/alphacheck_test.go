@@ -11,19 +11,7 @@ func TestParserAlphaCheck(t *testing.T) {
 	t.Parallel()
 	testCases := []parserTestCase{
 		{
-			text: "ANYFACE, HORNET 1, CHECKING IN AS FRAGGED, REQUEST ALPHA CHECK DEPOT",
-			expected: &brevity.AlphaCheckRequest{
-				Callsign: "hornet 1",
-			},
-		},
-		{
 			text: "anyface intruder 11 alpha check",
-			expected: &brevity.AlphaCheckRequest{
-				Callsign: "intruder 1 1",
-			},
-		},
-		{
-			text: "anyface intruder 11, checking in as fragged, request alpha check bullseye",
 			expected: &brevity.AlphaCheckRequest{
 				Callsign: "intruder 1 1",
 			},
