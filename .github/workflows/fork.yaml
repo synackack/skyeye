@@ -2,7 +2,7 @@
 name: Fork
 on:
   push:
-    branches: [personal-calls]
+    branches: [personal-calls, cricket]
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -48,14 +48,18 @@ jobs:
       - name: Build Skyeye Scaler
         shell: msys2 {0}
         run: make skyeye-scaler.exe
+      - name: Build Cricket listener
+        shell: msys2 {0}
+        run: make cricket GGML_VULKAN=1
       - name: Smoke test
         shell: msys2 {0}
-        run: ./skyeye-vulkan.exe --help
+        run: ./skyeye-vulkan.exe --help && ./cricket.exe --version
       - name: Create dist
         shell: msys2 {0}
         run: |
           mkdir -p dist/skyeye-windows-amd64-vulkan/docs/
           cp skyeye-vulkan.exe dist/skyeye-windows-amd64-vulkan/skyeye.exe
+          cp cricket.exe dist/skyeye-windows-amd64-vulkan/cricket.exe
           cp skyeye-scaler.exe dist/skyeye-windows-amd64-vulkan/skyeye-scaler.exe
           curl -fsL https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe -o winsw.exe
           cp README.md dist/skyeye-windows-amd64-vulkan/README.md

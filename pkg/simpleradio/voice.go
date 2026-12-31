@@ -36,11 +36,13 @@ func (c *Client) decodeVoice(ctx context.Context, voicePacketsChan <-chan []voic
 
 			if len(transmissionPCM) > 0 {
 				origin := types.GUID(voicePackets[0].OriginGUID)
-				name, _ := c.getPeerName(origin)
+				peer, _ := c.getPeer(origin)
+				name := peer.Name
 				log.Info().Str("clientName", name).Int("len", len(transmissionPCM)).Msg("publishing received audio to receiving channel")
 				transmission := Transmission{
 					TraceID:    shortuuid.New(),
 					ClientName: name,
+					UnitID:     peer.RadioInfo.UnitID,
 					Audio:      transmissionPCM,
 				}
 				select {

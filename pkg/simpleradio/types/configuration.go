@@ -24,6 +24,10 @@ type ClientConfiguration struct {
 	Radios []Radio
 	// AllowRecording corresponds to [ClientInfo.AllowRecording].
 	AllowRecording bool
+	// IgnoredClientNames are the names of clients that this client does not listen to, such as a text-to-speech program
+	// that talks on the same frequencies. If any names are set, clients that the SRS server has not announced yet are
+	// ignored too, because their names are not known.
+	IgnoredClientNames []string
 	// Mute is true if the client should not transmit.
 	Mute bool
 }

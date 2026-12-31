@@ -46,7 +46,7 @@ func (r *whisperRecognizer) Recognize(ctx context.Context, sample []float32, ena
 		return "", fmt.Errorf("error creating whisper context: %w", err)
 	}
 
-	wCtx.SetInitialPrompt(prompt(r.callsign, r.locations))
+	wCtx.SetInitialPrompt(r.initialPrompt(r.callsign))
 
 	if wCtx.IsMultilingual() {
 		_ = wCtx.SetLanguage("en")

@@ -242,6 +242,11 @@ skyeye-vulkan skyeye-vulkan.exe:
 	$(MAKE) GGML_VULKAN=1
 endif
 
+# The battlefield controller's listener. Takes GGML_VULKAN=1 like skyeye.
+.PHONY: cricket
+cricket: generate $(LIBWHISPER_PATH) $(WHISPER_H_PATH)
+	$(BUILD_VARS) $(GO) build $(BUILD_FLAGS) ./cmd/cricket/
+
 $(SKYEYE_SCALER_BIN): generate $(SKYEYE_SOURCES)
 	$(BUILD_VARS) $(GO) build $(BUILD_FLAGS) ./cmd/skyeye-scaler/
 

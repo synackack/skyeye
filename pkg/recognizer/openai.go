@@ -70,7 +70,7 @@ func (r *openAIRecognizer) Recognize(ctx context.Context, sample []float32, _ bo
 		File:     openai.FileParam(buf, "audio.wav", "audio/wav"),
 		Model:    openai.String(r.model),
 		Language: openai.String("en"),
-		Prompt:   openai.String(prompt(r.callsign, r.locations)),
+		Prompt:   openai.String(r.initialPrompt(r.callsign)),
 	}
 
 	log.Info().Str("model", r.model).Msg("calling OpenAI Audio Transcriptions API")

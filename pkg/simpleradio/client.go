@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -24,6 +25,8 @@ type Transmission struct {
 	TraceID string
 	// ClientName is the name of the SRS client that transmitted the audio.
 	ClientName string
+	// UnitID is the in-game ID of the unit that the SRS client is bound to, or zero if it is unknown.
+	UnitID uint64
 	// Audio sample for the transmission.
 	Audio Audio
 }
@@ -56,6 +59,9 @@ type Client struct {
 	// Written by the TCP receiver goroutine (updateServerSettings) and read by the UDP receiver
 	// goroutine (receive path); use atomic.Bool to avoid a data race.
 	secureCoalitionRadios atomic.Bool
+
+	// ignoredClientNames are the names of clients whose transmissions are dropped.
+	ignoredClientNames []string
 
 	// rxChan is a channel where received transmission are published. A read-only version is available publicly.
 	rxChan chan Transmission
@@ -104,6 +110,8 @@ func NewClient(config types.ClientConfiguration) (*Client, error) {
 		},
 		externalAWACSModePassword: config.ExternalAWACSModePassword,
 		clients:                   make(map[types.GUID]types.ClientInfo),
+
+		ignoredClientNames: config.IgnoredClientNames,
 
 		txChan:       make(chan Transmission),
 		rxChan:       make(chan Transmission),
@@ -225,14 +233,25 @@ func (c *Client) Run(ctx context.Context, wg *sync.WaitGroup) error {
 	return nil
 }
 
-func (c *Client) getPeerName(guid types.GUID) (string, bool) {
+func (c *Client) getPeer(guid types.GUID) (types.ClientInfo, bool) {
 	c.clientsLock.RLock()
 	defer c.clientsLock.RUnlock()
 	info, ok := c.clients[guid]
-	if ok {
-		return info.Name, true
+	return info, ok
+}
+
+func (c *Client) getPeerName(guid types.GUID) (string, bool) {
+	info, ok := c.getPeer(guid)
+	return info.Name, ok
+}
+
+// isIgnored returns true if transmissions from the given client should be dropped.
+func (c *Client) isIgnored(guid types.GUID) bool {
+	if len(c.ignoredClientNames) == 0 {
+		return false
 	}
-	return "", false
+	name, ok := c.getPeerName(guid)
+	return !ok || slices.Contains(c.ignoredClientNames, name)
 }
 
 // close the client's connections. Should be called after the autoheal goroutine has completed.

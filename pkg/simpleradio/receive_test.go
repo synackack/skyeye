@@ -61,3 +61,17 @@ func TestReceiveVoicePublishedTransmissions(t *testing.T) {
 		})
 	}
 }
+
+func TestIsIgnored(t *testing.T) {
+	t.Parallel()
+	clients := map[types.GUID]types.ClientInfo{"voice": {Name: "Cricket"}, "pilot": {Name: "Hitman 1-1"}}
+
+	listener := &Client{clients: clients, ignoredClientNames: []string{"Cricket"}}
+	assert.True(t, listener.isIgnored("voice"))
+	assert.False(t, listener.isIgnored("pilot"))
+	assert.True(t, listener.isIgnored("unknown"))
+
+	gci := &Client{clients: clients}
+	assert.False(t, gci.isIgnored("voice"))
+	assert.False(t, gci.isIgnored("unknown"))
+}

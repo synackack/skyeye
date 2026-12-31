@@ -145,6 +145,11 @@ func (c *Client) receiveVoice(ctx context.Context, in <-chan []byte, out chan<- 
 				}
 			}
 
+			if c.isIgnored(types.GUID(packet.OriginGUID)) {
+				logger.Trace().Msg("ignoring voice packet from ignored client")
+				continue
+			}
+
 			if receiver := c.receiverFor(packet); receiver != nil {
 				receiver.receive(packet)
 			}
