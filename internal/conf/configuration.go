@@ -92,6 +92,8 @@ type Configuration struct {
 	EnableCheckIn bool
 	// MissionStateFile is the path of the file with takeoff places, airfields and ships, for PIGEONS and DIVERT. It may be empty.
 	MissionStateFile string
+	// PronunciationFile is the path of a VoiceWords.lua file with place names and how to say them. It may be empty.
+	PronunciationFile string
 	// ThreatMonitoringInterval is the cooldown period between THREAT calls.
 	ThreatMonitoringInterval time.Duration
 	// MandatoryThreatRadius is the brief range at which a THREAT call is mandatory.

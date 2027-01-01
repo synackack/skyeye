@@ -204,6 +204,11 @@
 # set this to the path of the file that it writes.
 #mission-state-file: 'C:\path\to\mission-state.json'
 #
+# An English voice mangles many foreign place names. This file lists names and
+# how to spell them for the voice, in a Lua table "W.names = {...}". It is read
+# again when it changes, and only changes the speech.
+#pronunciation-file: 'C:\path\to\VoiceWords.lua'
+#
 # The GCI may issue threat calls using either BRAA or Bullseye format.
 # - If there is only one friendly aircraft in the area and on the controller's
 #   frequency, the call always uses BRAA format.

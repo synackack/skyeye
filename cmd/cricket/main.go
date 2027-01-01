@@ -112,7 +112,7 @@ func (l *listener) handle(ctx context.Context, transmission simpleradio.Transmis
 	if isFAC {
 		ears = l.facRecognizer
 	}
-	text, err := ears.Recognize(ctx, transmission.Audio, true)
+	text, err := ears.Recognize(ctx, transmission.Audio, transmission.ClientName, true)
 	if err != nil {
 		log.Error().Err(err).Msg("error recognizing audio sample")
 		return
@@ -124,6 +124,7 @@ func (l *listener) handle(ctx context.Context, transmission simpleradio.Transmis
 		logger.Info().Msg("recognized audio, no request")
 		return
 	}
+	request.CorrectCallsign(transmission.ClientName)
 	logger = logger.With().Any("request", request).Logger()
 	err = l.link.Send(at, battlefield.Caller{Name: transmission.ClientName, UnitID: transmission.UnitID, Frequency: megahertz}, request)
 	switch {

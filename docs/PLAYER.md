@@ -49,6 +49,8 @@ That is:
 3. A pipe character (`|`)
 4. Your non-callsign username.
 
+If your name in SRS is the same as in DCS, SkyEye knows who is talking. It then expects your callsign, and understands it much better if you have an accent. You can still use somebody else's callsign. If it is not clear who is meant, SkyEye asks again or reports negative contact, rather than giving you another player's answer.
+
 Your callsign should be unique within a server. If multiple players have the same callsign, SkyEye will respond but you may receive inconsistent information. Note that callsigns are normalized in capitalization, numbers, and separation - "WARDOG 14", "Wardog 14", "wardog14" and "Wardog 1 4" are all considered to be the same callsign.
 
 Numbers are pronounced individually - "Spare 15" is pronounced "Spare One Five", not "Spare Fifteen".

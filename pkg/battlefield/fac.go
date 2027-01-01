@@ -106,7 +106,7 @@ var facTriggers = []string{
 	"passing", "over", "at", "ip", "i", "initial", "inbound", "outbound", "egress", "egressing", "tally", "visual", "contact", "no", "negative",
 	"good", "abort", "aborting", "send", "go", "give", "new", "next", "another", "salta", "salter", "situation", "rtb", "bingo",
 	"winchester", "mark", "affirm", "standby", "elevation", "flight", "nine", "9", "line", "lines", "again", "ill", "will", "well",
-	"allevation", "jecting", "jacking", "remarks", "restrictions", "attack", "dry", "target", "see", "eyes", "holding", "hold", "established", "the", "and", "a", "we", "are",
+	"allevation", "jecting", "jacking", "engaging", "remarks", "restrictions", "attack", "dry", "target", "see", "eyes", "holding", "hold", "established", "the", "and", "a", "we", "are",
 }
 
 // Parse returns the call in the text, or nil if it is no call to a forward air controller. On a controller's own
@@ -175,8 +175,10 @@ func (f *FACs) Parse(text string, isOwnFrequency bool) *Request {
 	return request
 }
 
-// nineLine are ways in which "nine-line" is heard.
-var nineLine = []string{"9 line", "9 lines", "9 lying", "9 lion", "9 lane", "9 lie", "9liner", "9 liner", "99", "ninaline", "nineline", "night line", "mine line"}
+// nineLine are ways in which "nine-line" and "five-line" are heard.
+var nineLine = []string{"9 line", "9 lines", "9 lying", "9 lion", "9 lane", "9 lie", "9liner", "9 liner", "99", "ninaline", "nineline", "night line", "mine line",
+	// attack helicopters get a shorter one
+	"5 line", "5 lines", "5 lying", "5 lion", "5 lane", "5liner", "5 liner", "fiveline", "fine line", "live line"}
 
 var (
 	checkIn  = []string{"checking in", "check in", "checked in", "checking and", "checking on", "check and", "checking him", "jecting in", "jacking in"}
@@ -206,6 +208,9 @@ var startsIP = regexp.MustCompile(`\b(ip|i p|i pee|eye p|initial point|battle po
 // promises are readbacks of an instruction that is not carried out yet, e.g. "roger, will call IP inbound".
 var promises = []string{"will call", "ill call", "well call", "call you", "call ip", "call i p", "call in", "call off"}
 
+// fromBattlePosition is the start of an attack by a helicopter. Without the "in", it is a report like "IP inbound".
+var fromBattlePosition = regexp.MustCompile(`^(?:inn?|and) from(?: the| my| our)? (?:battle positions?|b ?p)\b`)
+
 // laserWord matches the ways in which "laser" is heard.
 const laserWord = `(?:[sb]?lasers?|b?lazers?|laze|lase|lacer|layser|leisure)`
 
@@ -222,7 +227,7 @@ var laserCalls = []struct {
 	{regexp.MustCompile(`\b(?:cease|ceased|ceasing|sease|seize|seas|cs|stop|terminate|kill|cut)(?: the| your)? (?:` + laserWord + `|lasing)\b`), FACLaserOff},
 	{regexp.MustCompile(`(?:^|\d )(?:see|sees|c|sea) (?:` + laserWord + `|lasing)$`), FACLaserOff}, // "cease laser", misheard
 	{regexp.MustCompile(`\b` + laserWord + ` off\b|\b(?:turn|switch) off(?: the| your)? ` + laserWord + `\b`), FACLaserOff},
-	{regexp.MustCompile(`\b` + laserWord + ` (?:on|now)\b|(?:^|\d )later on$`), FACLaserOn},
+	{regexp.MustCompile(`\b` + laserWord + ` (?:on|now)\b|(?:^|\d )(?:later on|request later)$`), FACLaserOn},
 	{regexp.MustCompile(`\b(?:start|begin|commence|request|requesting|need|ready for|give me|want)(?: the| your| a)? (?:` + laserWord + `|lasing)\b`), FACLaserOn},
 	{regexp.MustCompile(`\blase(?: the| my)? target\b`), FACLaserOn},
 }
@@ -289,6 +294,10 @@ func classifyFAC(w words) string { //nolint:cyclop // one flat list, in which th
 		return FACCopy
 	case w.has("request", "requesting", "need") && w.has("smoke", "mark"), w.has("new mark", "new smoke", "no smoke", "mark the target", "mark target", "mark it", "remark"):
 		return FACSmoke
+	case fromBattlePosition.MatchString(text):
+		return FACIn
+	case w.has("engaging") && !w.has("off", "tally", "contact", "visual"):
+		return FACCopy
 	case startsIP.MatchString(text):
 		return FACIP
 	case startsRun.MatchString(text):

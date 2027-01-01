@@ -24,20 +24,20 @@ func TestGetByCallsign(t *testing.T) {
 	})
 	db.set(trackfile)
 
-	name, tf, ok := db.getByCallsignAndCoalititon("mobius 1", coalitions.Blue)
+	name, tf, ok := db.getByCallsignAndCoalititon("mobius 1", "", coalitions.Blue)
 	require.True(t, ok)
 	assert.Equal(t, "mobius 1", name)
 	assert.Equal(t, trackfile, tf)
 
-	_, _, ok = db.getByCallsignAndCoalititon("mobius 1", coalitions.Red)
+	_, _, ok = db.getByCallsignAndCoalititon("mobius 1", "", coalitions.Red)
 	require.False(t, ok)
 
-	name, tf, ok = db.getByCallsignAndCoalititon("moebius 1", coalitions.Blue)
+	name, tf, ok = db.getByCallsignAndCoalititon("moebius 1", "", coalitions.Blue)
 	require.True(t, ok)
 	assert.Equal(t, "mobius 1", name)
 	assert.Equal(t, trackfile, tf)
 
-	_, _, ok = db.getByCallsignAndCoalititon("yellow 13", coalitions.Red)
+	_, _, ok = db.getByCallsignAndCoalititon("yellow 13", "", coalitions.Red)
 	assert.False(t, ok)
 }
 
@@ -68,7 +68,7 @@ func TestRealCallsigns(t *testing.T) {
 	for i, test := range testCases {
 		parsedCallsign, ok := callsigns.ParsePilotCallsign(test.Name)
 		require.True(t, ok)
-		foundCallsign, tf, ok := db.getByCallsignAndCoalititon(test.heardAs, coalitions.Blue)
+		foundCallsign, tf, ok := db.getByCallsignAndCoalititon(test.heardAs, "", coalitions.Blue)
 		require.True(t, ok, "queried %s, expected %s, but result was %v", test.heardAs, test.Name, ok)
 		assert.Equal(t, parsedCallsign, foundCallsign)
 		assert.Equal(t, uint64(i), tf.Contact.ID) //nolint:gosec // i is never negative
@@ -113,12 +113,12 @@ func TestDeleteCleansIndex(t *testing.T) {
 	})
 	db.set(tf)
 
-	_, _, ok := db.getByCallsignAndCoalititon("mobius 1 1", coalitions.Blue)
+	_, _, ok := db.getByCallsignAndCoalititon("mobius 1 1", "", coalitions.Blue)
 	require.True(t, ok)
 
 	db.delete(1)
 
-	_, _, ok = db.getByCallsignAndCoalititon("mobius 1 1", coalitions.Blue)
+	_, _, ok = db.getByCallsignAndCoalititon("mobius 1 1", "", coalitions.Blue)
 	assert.False(t, ok, "deleted contact should not be findable by callsign")
 }
 
@@ -145,13 +145,13 @@ func TestDeleteKeepsIndexOfRespawnedContact(t *testing.T) {
 
 	db.delete(1)
 
-	_, tf, ok := db.getByCallsignAndCoalititon("eagle 1 1", coalitions.Blue)
+	_, tf, ok := db.getByCallsignAndCoalititon("eagle 1 1", "", coalitions.Blue)
 	require.True(t, ok, "respawned contact should be findable by callsign after the old contact is deleted")
 	assert.Equal(t, uint64(2), tf.Contact.ID)
 
 	db.delete(2)
 
-	_, _, ok = db.getByCallsignAndCoalititon("eagle 1 1", coalitions.Blue)
+	_, _, ok = db.getByCallsignAndCoalititon("eagle 1 1", "", coalitions.Blue)
 	assert.False(t, ok, "deleted contact should not be findable by callsign")
 }
 
@@ -299,4 +299,34 @@ func TestValues(t *testing.T) {
 	}
 	assert.True(t, foundMobius)
 	assert.True(t, foundYellow)
+}
+
+func TestGetByCallsignOfSpeaker(t *testing.T) {
+	t.Parallel()
+	db := newContactDatabase()
+	for i, name := range []string{"Sickle 71 | Someone", "Skull 71", "[ABC] Hitman 11", "[XYZ] Hitman 11"} {
+		db.set(trackfiles.New(trackfiles.Labels{ID: uint64(i), Name: name, Coalition: coalitions.Blue, ACMIName: "F-16C"})) //nolint:gosec // i is never negative
+	}
+	for _, test := range []struct {
+		heard, speaker string
+		id             uint64
+		ok             bool
+	}{
+		{"cycle 7 1", "Sickle 71 | Someone", 0, true},
+		{"pico 7 1", "Sickle 71 | Someone", 0, true},
+		{"sql 7 1", "Skull 71", 1, true},
+		{"skull 7 1", "Sickle 71 | Someone", 1, true},
+		{"hitman 1 1", "[ABC] Hitman 11", 2, true},
+		{"hitman 1 1", "[XYZ] Hitman 11", 3, true},
+		{"sql 7 1", "", 0, false}, // could be either
+		{"pico 7 1", "Somebody else", 0, false},
+	} {
+		for range 10 { // maps have a random order
+			_, trackfile, ok := db.getByCallsignAndCoalititon(test.heard, test.speaker, coalitions.Blue)
+			require.Equal(t, test.ok, ok, test.heard+" by "+test.speaker)
+			if ok {
+				assert.Equal(t, test.id, trackfile.Contact.ID)
+			}
+		}
+	}
 }

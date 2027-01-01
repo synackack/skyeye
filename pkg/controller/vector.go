@@ -22,7 +22,7 @@ func (c *Controller) HandleVector(ctx context.Context, request *brevity.VectorRe
 		Location: request.Location,
 	}
 
-	foundCallsign, trackfile, ok := c.findCallsign(request.Callsign)
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		response.Callsign = request.Callsign
 		response.Contact = false

@@ -34,7 +34,7 @@ func NewWhisperRecognizer(model *whisper.Model, callsign string, opts ...Option)
 }
 
 // Recognize implements [Recognizer.Recognize] using whisper.cpp.
-func (r *whisperRecognizer) Recognize(ctx context.Context, sample []float32, enableTranscriptionLogging bool) (string, error) {
+func (r *whisperRecognizer) Recognize(ctx context.Context, sample []float32, speaker string, enableTranscriptionLogging bool) (string, error) {
 	maxSize := int(simpleradio.MaxTransmissionDuration.Seconds()) * int(rate.Wideband.Hertz())
 	if len(sample) > maxSize {
 		log.Warn().Int("length", len(sample)).Int("maxLength", maxSize).Msg("clamping sample to maximum size")
@@ -46,7 +46,7 @@ func (r *whisperRecognizer) Recognize(ctx context.Context, sample []float32, ena
 		return "", fmt.Errorf("error creating whisper context: %w", err)
 	}
 
-	wCtx.SetInitialPrompt(r.initialPrompt(r.callsign))
+	wCtx.SetInitialPrompt(r.initialPrompt(r.callsign, speaker))
 
 	if wCtx.IsMultilingual() {
 		_ = wCtx.SetLanguage("en")

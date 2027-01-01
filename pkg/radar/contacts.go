@@ -2,19 +2,15 @@ package radar
 
 import (
 	"iter"
+	"maps"
 	"slices"
 	"sync"
 
 	"github.com/dharmab/skyeye/pkg/callsigns"
 	"github.com/dharmab/skyeye/pkg/coalitions"
 	"github.com/dharmab/skyeye/pkg/trackfiles"
-	fuzz "github.com/hbollon/go-edlib"
 	"github.com/rs/zerolog/log"
 )
-
-// CallsignSimilarityThreshold is the minimum Levenshtein similarity score
-// required for fuzzy callsign matching (0.0-1.0).
-const CallsignSimilarityThreshold = 0.63
 
 // contactDatabase is a thread-safe trackfile contactDatabase.
 type contactDatabase struct {
@@ -29,44 +25,42 @@ func newContactDatabase() *contactDatabase {
 	return db
 }
 
-// getByCallsignAndCoalititon returns the trackfile with the lowest edit distance to the given callsign, or nil if no closely named trackfile was found.
-// The second return value is true if a trackfile was found, and false otherwise.
+// getByCallsignAndCoalititon returns the trackfile with the callsign that is closest to the given one, or nil if no closely named trackfile was found.
+// The speaker is the full in-game name of the player who used the callsign, or empty if it is unknown. See [callsigns.Match].
+// The last return value is true if a trackfile was found, and false otherwise.
 // The callsign in the trackfile may differ from the input callsign!
-func (db *contactDatabase) getByCallsignAndCoalititon(callsign string, coalition coalitions.Coalition) (string, *trackfiles.Trackfile, bool) {
-	logger := log.With().Str("callsign", callsign).Str("coalition", coalition.String()).Logger()
+func (db *contactDatabase) getByCallsignAndCoalititon(callsign, speaker string, coalition coalitions.Coalition) (string, *trackfiles.Trackfile, bool) {
+	logger := log.With().Str("callsign", callsign).Str("speaker", speaker).Str("coalition", coalition.String()).Logger()
 	db.lock.RLock()
 	defer db.lock.RUnlock()
 
 	// Normalize at lookup time to keep raw names as index keys (benchmarked ~37-47µs with 40 contacts on Apple M4).
 	normalized := make(map[string]uint64, len(db.callsignIdx[coalition]))
+	speakerCallsign := ""
 	for rawName, id := range db.callsignIdx[coalition] {
 		parsed, ok := callsigns.ParsePilotCallsign(rawName)
 		if !ok {
 			parsed = rawName
 		}
-		normalized[parsed] = id
+		isSpeaker := speaker != "" && rawName == speaker
+		if isSpeaker {
+			speakerCallsign = parsed
+		}
+		// If two players have the same callsign, the one who is talking is meant.
+		if parsed != speakerCallsign || isSpeaker {
+			normalized[parsed] = id
+		}
 	}
 
-	foundCallsign := ""
-	id, ok := normalized[callsign]
-	if ok {
-		foundCallsign = callsign
-	} else {
-		keys := make([]string, 0, len(normalized))
-		for k := range normalized {
-			keys = append(keys, k)
-		}
-		logger.Info().Msg("callsign not found in index, attempting fuzzy search")
-		var err error
-		foundCallsign, err = fuzz.FuzzySearchThreshold(callsign, keys, CallsignSimilarityThreshold, fuzz.Levenshtein)
-		if foundCallsign == "" || err != nil {
-			logger.Warn().Err(err).Msg("callsign not found in index")
-			return "", nil, false
-		}
-		logger.Info().Str("foundCallsign", foundCallsign).Msg("similar callsign found in index")
-		id = normalized[foundCallsign]
+	foundCallsign, ok := callsigns.Match(callsign, slices.Collect(maps.Keys(normalized)), speakerCallsign)
+	if !ok {
+		logger.Warn().Msg("callsign not found in index")
+		return "", nil, false
 	}
-	contact, ok := db.contacts[id]
+	if foundCallsign != callsign {
+		logger.Info().Str("foundCallsign", foundCallsign).Str("speakerCallsign", speakerCallsign).Msg("similar callsign found in index")
+	}
+	contact, ok := db.contacts[normalized[foundCallsign]]
 	if !ok {
 		return "", nil, false
 	}

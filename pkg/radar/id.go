@@ -7,10 +7,11 @@ import (
 
 // FindCallsign returns the trackfile on the given coalition that mosty closely matches the given callsign,
 // or nil if no closely matching trackfile was found.
+// The speaker is the full in-game name of the player who used the callsign, or empty if it is unknown.
 // The first return value is the callsign of the trackfile, and the second is the trackfile itself.
 // The returned callsign may differ from the input callsign!
-func (r *Radar) FindCallsign(callsign string, coalition coalitions.Coalition) (string, *trackfiles.Trackfile) {
-	foundCallsign, tf, ok := r.contacts.getByCallsignAndCoalititon(callsign, coalition)
+func (r *Radar) FindCallsign(callsign, speaker string, coalition coalitions.Coalition) (string, *trackfiles.Trackfile) {
+	foundCallsign, tf, ok := r.contacts.getByCallsignAndCoalititon(callsign, speaker, coalition)
 	if !ok {
 		return callsign, nil
 	}

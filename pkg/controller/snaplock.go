@@ -24,7 +24,7 @@ func (c *Controller) HandleSnaplock(ctx context.Context, request *brevity.Snaplo
 		logger.Error().Stringer("bearing", request.BRA.Bearing()).Msg("bearing provided to HandleSnaplock should be magnetic")
 	}
 
-	foundCallsign, trackfile, ok := c.findCallsign(request.Callsign)
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		c.calls <- NewCall(ctx, brevity.NegativeRadarContactResponse{Callsign: request.Callsign})
 		return

@@ -80,7 +80,7 @@ func BenchmarkWhisperRecognizer(b *testing.B) {
 	for _, sample := range samples {
 		b.Run(sample.filename, func(b *testing.B) {
 			for b.Loop() {
-				_, err := recognizer.Recognize(b.Context(), sample.pcm, true)
+				_, err := recognizer.Recognize(b.Context(), sample.pcm, "", true)
 				require.NoError(b, err)
 			}
 		})

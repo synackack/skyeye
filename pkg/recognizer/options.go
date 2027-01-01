@@ -23,10 +23,11 @@ func WithPrompt(prompt string) Option {
 	}
 }
 
-// initialPrompt returns the configured prompt, or the prompt for a GCI with the given callsign.
-func (o *recognizerOptions) initialPrompt(callsign string) string {
-	if o.prompt != "" {
-		return o.prompt
+// initialPrompt returns the configured prompt, or the prompt for a GCI with the given callsign, and the callsign of the speaker.
+func (o *recognizerOptions) initialPrompt(callsign, speaker string) string {
+	s := o.prompt
+	if s == "" {
+		s = prompt(callsign, o.locations)
 	}
-	return prompt(callsign, o.locations)
+	return s + speakerPrompt(speaker)
 }

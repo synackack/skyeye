@@ -49,6 +49,14 @@ type Request struct {
 	Args string
 }
 
+// CorrectCallsign replaces a misheard callsign with the one in the name of the player who made the call.
+func (r *Request) CorrectCallsign(player string) {
+	own, ok := callsigns.ParsePilotCallsign(player)
+	if ok && r.Callsign != "" && callsigns.IsAlike(r.Callsign, own) {
+		r.Callsign = own
+	}
+}
+
 const (
 	similarityThreshold = 0.7
 	// looseWakeThreshold is enough for the controller's callsign at the very start of a call that is clear otherwise.

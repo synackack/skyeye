@@ -12,7 +12,7 @@ func (c *Controller) HandleRadioCheck(ctx context.Context, request *brevity.Radi
 	logger := log.With().Str("callsign", request.Callsign).Type("type", request).Logger()
 	logger.Debug().Msg("handling request")
 	var response brevity.RadioCheckResponse
-	foundCallsign, _, ok := c.findCallsign(request.Callsign)
+	foundCallsign, _, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		response.Callsign = request.Callsign
 		response.RadarContact = false

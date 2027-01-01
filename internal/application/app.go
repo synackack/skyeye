@@ -19,6 +19,7 @@ import (
 	"github.com/dharmab/skyeye/pkg/controller"
 	"github.com/dharmab/skyeye/pkg/encyclopedia"
 	"github.com/dharmab/skyeye/pkg/parser"
+	"github.com/dharmab/skyeye/pkg/pronunciation"
 	"github.com/dharmab/skyeye/pkg/radar"
 	"github.com/dharmab/skyeye/pkg/recognizer"
 	"github.com/dharmab/skyeye/pkg/sim"
@@ -60,6 +61,8 @@ type Application struct {
 	speaker speakers.Speaker
 	// speakerLock prevents multiple instances from running the speaker at the same time
 	speakerLock *flock.Flock
+	// words are place names and how to say them. They only change the speech, not the subtitles.
+	words *pronunciation.File
 	// volume is the audio output volume level
 	volume float64
 	// enableTranscriptionLogging controls whether transcriptions are included in logs
@@ -261,6 +264,7 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 		composer:                      responseComposer,
 		speaker:                       synthesizer,
 		speakerLock:                   config.VoiceLock,
+		words:                         pronunciation.NewFile(config.PronunciationFile),
 		volume:                        config.Volume,
 		tracers:                       tracers,
 		enableAutomaticPictureTracing: config.EnableAutomaticPictureTracing,

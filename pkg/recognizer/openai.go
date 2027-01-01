@@ -59,7 +59,7 @@ func NewOpenAIRecognizer(apiKey, callsign string, opts ...Option) Recognizer { /
 }
 
 // Recognize implements [Recognizer.Recognize] using OpenAI Platform's hosted GPT4 transcription model.
-func (r *openAIRecognizer) Recognize(ctx context.Context, sample []float32, _ bool) (string, error) {
+func (r *openAIRecognizer) Recognize(ctx context.Context, sample []float32, speaker string, _ bool) (string, error) {
 	log.Debug().Msg("creating WAV from sample")
 	buf, err := createWAV(sample)
 	if err != nil {
@@ -70,7 +70,7 @@ func (r *openAIRecognizer) Recognize(ctx context.Context, sample []float32, _ bo
 		File:     openai.FileParam(buf, "audio.wav", "audio/wav"),
 		Model:    openai.String(r.model),
 		Language: openai.String("en"),
-		Prompt:   openai.String(r.initialPrompt(r.callsign)),
+		Prompt:   openai.String(r.initialPrompt(r.callsign, speaker)),
 	}
 
 	log.Info().Str("model", r.model).Msg("calling OpenAI Audio Transcriptions API")

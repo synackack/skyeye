@@ -66,7 +66,7 @@ func TestFACSpeech(t *testing.T) { //nolint:paralleltest // Speech recognition u
 				if test.own {
 					ears = own
 				}
-				text, err := ears.Recognize(t.Context(), audio, true)
+				text, err := ears.Recognize(t.Context(), audio, "", true)
 				require.NoError(t, err)
 				t.Logf("heard %q", text)
 				request := facs.Parse(text, test.own)

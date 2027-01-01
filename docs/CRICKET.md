@@ -26,11 +26,11 @@ With `fac-frequencies` set, `cricket` also understands calls to the forward air 
 | --- | --- |
 | request nine-line (to the controller) | `request` |
 | checking in | `checkin` |
-| ready for nine-line, next target | `ready` |
+| ready for nine-line, ready for five-line, next target | `ready` |
 | say again nine-line, say again line 6 | `again` |
-| good copy, or a readback | `copy` |
+| good copy, engaging, or a readback | `copy` |
 | IP inbound | `ip` |
-| in from the north | `in` |
+| in from the north, in from the battle position | `in` |
 | off | `off` |
 | tally, contact | `tally` |
 | no joy | `nojoy` |
@@ -51,8 +51,8 @@ The mission can ask for the sound of a firefight behind a FAC's voice. It writes
 ## How it works
 
 1. It connects to SRS as an external AWACS client that is muted. Clients in `ignored-client-names` are not heard, so the mission's own voice on the same frequencies does not block or trigger it.
-2. Whisper turns each transmission into text.
-3. `pkg/battlefield` finds the request in the text.
+2. Whisper turns each transmission into text. It is told the callsign in the name of the player who is talking, so that it is understood with an accent.
+3. `pkg/battlefield` finds the request in the text. A misheard callsign is replaced with the one in the player's name.
 4. The request goes to `link-folder` as a small text file with `key=value` lines: `at`, `player` (the SRS client name), `unit` (the aircraft's ID in SRS), `callsign`, `request`, `kind`, `args` and `freq` (the frequency in MHz).
 5. The mission script reads and deletes the file. It decides who the player is and what they may have.
 

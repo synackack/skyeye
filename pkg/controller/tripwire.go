@@ -10,7 +10,7 @@ import (
 // HandleTripwire handles a TRIPWIRE... by not implementing it LOL!
 func (c *Controller) HandleTripwire(ctx context.Context, request *brevity.TripwireRequest) {
 	log.Debug().Str("callsign", request.Callsign).Type("type", request).Msg("handling request")
-	foundCallsign, _, ok := c.findCallsign(request.Callsign)
+	foundCallsign, _, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		c.calls <- NewCall(ctx, brevity.NegativeRadarContactResponse{Callsign: request.Callsign})
 		return

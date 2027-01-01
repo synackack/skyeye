@@ -56,7 +56,7 @@ func TestSpeech(t *testing.T) { //nolint:paralleltest // Speech recognition uses
 			t.Run(name+" "+test.speech, func(t *testing.T) {
 				audio, err := speaker.SayContext(t.Context(), test.speech)
 				require.NoError(t, err)
-				text, err := listener.Recognize(t.Context(), audio, true)
+				text, err := listener.Recognize(t.Context(), audio, "", true)
 				require.NoError(t, err)
 				t.Logf("heard %q", text)
 				request := parser.Parse(text)

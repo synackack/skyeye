@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strconv"
@@ -8,17 +9,18 @@ import (
 	"unicode"
 
 	"github.com/dharmab/skyeye/pkg/callsigns"
+	"github.com/dharmab/skyeye/pkg/traces"
 	"github.com/dharmab/skyeye/pkg/trackfiles"
 	"github.com/jba/omap"
 	"github.com/rs/zerolog/log"
 )
 
-// findCallsign uses fuzzy matching to find a trackfile for the given callsign.
+// findCallsign finds a trackfile for the given callsign, even if it was misheard. A request's context tells which player made the call.
 // Any matching callsign is returned, along with any trackfile and a bool indicating
 // if a valid trackfile with a non-zero location was found.
-func (c *Controller) findCallsign(callsign string) (string, *trackfiles.Trackfile, bool) {
+func (c *Controller) findCallsign(ctx context.Context, callsign string) (string, *trackfiles.Trackfile, bool) {
 	logger := log.With().Str("parsedCallsign", callsign).Logger()
-	foundCallsign, trackfile := c.scope.FindCallsign(callsign, c.coalition)
+	foundCallsign, trackfile := c.scope.FindCallsign(callsign, traces.GetClientName(ctx), c.coalition)
 	if trackfile == nil {
 		logger.Info().Msg("no trackfile found for callsign")
 		return "", nil, false

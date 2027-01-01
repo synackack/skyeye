@@ -12,7 +12,7 @@ func (c *Controller) HandleAlphaCheck(ctx context.Context, request *brevity.Alph
 	logger := log.With().Str("callsign", request.Callsign).Type("type", request).Logger()
 	logger.Debug().Msg("handling request")
 
-	foundCallsign, trackfile, ok := c.findCallsign(request.Callsign)
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		c.calls <- NewCall(ctx, brevity.AlphaCheckResponse{
 			Callsign: request.Callsign,

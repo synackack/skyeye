@@ -44,7 +44,7 @@ func (c *Controller) loadMissionState() (*missionstate.State, bool) {
 // ship or airfield that the player named.
 func (c *Controller) HandlePigeons(ctx context.Context, request *brevity.PigeonsRequest) {
 	log.Debug().Str("callsign", request.Callsign).Type("type", request).Msg("handling request")
-	response, trackfile, state := c.preparePigeons(request.Callsign)
+	response, trackfile, state := c.preparePigeons(ctx, request.Callsign)
 	if state != nil {
 		c.answerPigeons(&response, trackfile, state, request.Destination)
 	}
@@ -54,7 +54,7 @@ func (c *Controller) HandlePigeons(ctx context.Context, request *brevity.Pigeons
 // HandleDivert handles a DIVERT request by reporting the bearing and range to the nearest friendly airfield.
 func (c *Controller) HandleDivert(ctx context.Context, request *brevity.DivertRequest) {
 	log.Debug().Str("callsign", request.Callsign).Type("type", request).Msg("handling request")
-	response, trackfile, state := c.preparePigeons(request.Callsign)
+	response, trackfile, state := c.preparePigeons(ctx, request.Callsign)
 	if state != nil {
 		c.answerDivert(&response, trackfile, state)
 	}
@@ -62,8 +62,8 @@ func (c *Controller) HandleDivert(ctx context.Context, request *brevity.DivertRe
 }
 
 // preparePigeons finds the player and the mission state. The state is nil if the response is already complete.
-func (c *Controller) preparePigeons(callsign string) (brevity.PigeonsResponse, *trackfiles.Trackfile, *missionstate.State) {
-	foundCallsign, trackfile, ok := c.findCallsign(callsign)
+func (c *Controller) preparePigeons(ctx context.Context, callsign string) (brevity.PigeonsResponse, *trackfiles.Trackfile, *missionstate.State) {
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, callsign)
 	if !ok {
 		return brevity.PigeonsResponse{Callsign: callsign, Status: brevity.PigeonsNegativeContact}, nil, nil
 	}

@@ -51,7 +51,7 @@ func (a *Application) recognizeSample(processCtx context.Context, requestCtx con
 
 	log.Info().Msg("recognizing audio sample")
 	start := time.Now()
-	text, err := a.recognizer.Recognize(recogizerCtx, audio, a.enableTranscriptionLogging)
+	text, err := a.recognizer.Recognize(recogizerCtx, audio, traces.GetClientName(requestCtx), a.enableTranscriptionLogging)
 	if err != nil {
 		log.Error().Err(err).Msg("error recognizing audio sample")
 		a.trace(traces.WithRequestError(processCtx, err))

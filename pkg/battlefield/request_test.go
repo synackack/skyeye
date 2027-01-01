@@ -91,3 +91,18 @@ func TestParseIgnores(t *testing.T) {
 		})
 	}
 }
+
+func TestCorrectCallsign(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct{ heard, player, expected string }{
+		{"sql 7 1", "Sickle 71 | Someone", "sickle 7 1"},
+		{"sickle 7 1", "Sickle 71", "sickle 7 1"},
+		{"hitman 1 1", "Sickle 71", "hitman 1 1"}, // the callsign of the aircraft, not of the player
+		{"", "Sickle 71", ""},
+		{"sickle 7 1", "", "sickle 7 1"},
+	} {
+		request := &Request{Callsign: test.heard}
+		request.CorrectCallsign(test.player)
+		assert.Equal(t, test.expected, request.Callsign)
+	}
+}

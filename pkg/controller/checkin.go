@@ -11,7 +11,7 @@ import (
 // range. Otherwise, the CHECK IN is ambiguous, and the player is asked to clarify their call.
 func (c *Controller) HandleCheckIn(ctx context.Context, request *brevity.CheckInRequest) {
 	log.Debug().Str("callsign", request.Callsign).Type("type", request).Msg("handling request")
-	foundCallsign, trackfile, ok := c.findCallsign(request.Callsign)
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		c.calls <- NewCall(ctx, brevity.NegativeRadarContactResponse{Callsign: request.Callsign})
 		return
@@ -41,7 +41,7 @@ func (c *Controller) IsCheckInEnabled() bool {
 // HandleCheckOut handles a CHECK OUT by ending the player's automatic calls.
 func (c *Controller) HandleCheckOut(ctx context.Context, request *brevity.CheckOutRequest) {
 	log.Debug().Str("callsign", request.Callsign).Type("type", request).Msg("handling request")
-	foundCallsign, trackfile, ok := c.findCallsign(request.Callsign)
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		c.calls <- NewCall(ctx, brevity.NegativeRadarContactResponse{Callsign: request.Callsign})
 		return

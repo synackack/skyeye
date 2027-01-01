@@ -16,7 +16,7 @@ func (c *Controller) HandleDeclare(ctx context.Context, request *brevity.Declare
 	logger := log.With().Str("callsign", request.Callsign).Type("type", request).Logger()
 	logger.Debug().Msg("handling request")
 
-	foundCallsign, trackfile, ok := c.findCallsign(request.Callsign)
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, request.Callsign)
 	if !ok {
 		c.calls <- NewCall(ctx, brevity.NegativeRadarContactResponse{Callsign: request.Callsign})
 		return

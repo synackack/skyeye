@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"context"
+
 	"github.com/dharmab/skyeye/pkg/bearings"
 	"github.com/dharmab/skyeye/pkg/brevity"
 	"github.com/martinlindhe/unit"
@@ -13,14 +15,14 @@ type correlation struct {
 	Group    brevity.Group
 }
 
-func (c *Controller) correlate(logger zerolog.Logger, callsign string, bearing bearings.Bearing) correlation {
+func (c *Controller) correlate(ctx context.Context, logger zerolog.Logger, callsign string, bearing bearings.Bearing) correlation {
 	logger.Debug().Msg("handling request")
 
 	if !bearing.IsMagnetic() {
 		logger.Error().Stringer("bearing", bearing).Msg("bearing should be magnetic")
 	}
 
-	foundCallsign, trackfile, ok := c.findCallsign(callsign)
+	foundCallsign, trackfile, ok := c.findCallsign(ctx, callsign)
 	if !ok {
 		return correlation{}
 	}
