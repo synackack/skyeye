@@ -47,6 +47,10 @@ func TestFACSpeech(t *testing.T) { //nolint:paralleltest // Speech recognition u
 		{"Beaver, Hitman one one, say again nine line.", true, FACAgain},
 		{"Bison, Hitman one one, say again salta.", true, FACSALTA},
 		{"Hitman one one, aborting.", true, FACAbort},
+		{"Lobo, Hitman one one, laser on.", true, FACLaserOn},
+		{"Hitman one one, cease laser.", true, FACLaserOff},
+		{"Hitman one one, laser code one five one one.", true, FACLaserCode},
+		{"Gator, Hitman one one, my code is one six eight eight.", true, FACLaserCode},
 		{"Lobo, Hitman one one, checking out.", true, FACCheckOut},
 		{"Swamp, Hitman one one, radio check.", true, FACRadioCheck},
 	}

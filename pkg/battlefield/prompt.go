@@ -13,7 +13,7 @@ const facPromptMarker = "attack calls"
 
 // FACPrompt constructs a prompt for speech recognition models, for calls to forward air controllers.
 func FACPrompt(names []string) string {
-	return fmt.Sprintf("%s. %s such as 'CHECKING IN' 'READY FOR NINE-LINE' 'GOOD COPY' 'IP INBOUND' 'IN FROM THE NORTH' 'OFF' 'TALLY' 'NO JOY' 'REQUEST SMOKE' 'SAY AGAIN NINE-LINE' 'SAY AGAIN SALTA' 'ABORT' 'CHECKING OUT' 'RADIO CHECK'.", strings.Join(names, ", "), strings.ToUpper(facPromptMarker))
+	return fmt.Sprintf("%s. %s such as 'CHECKING IN' 'READY FOR NINE-LINE' 'GOOD COPY' 'IP INBOUND' 'IN FROM THE NORTH' 'OFF' 'TALLY' 'NO JOY' 'REQUEST SMOKE' 'LASER ON' 'CEASE LASER' 'LASER CODE 1688' 'SAY AGAIN NINE-LINE' 'SAY AGAIN SALTA' 'ABORT' 'CHECKING OUT' 'RADIO CHECK'.", strings.Join(names, ", "), strings.ToUpper(facPromptMarker))
 }
 
 // Prompt constructs a prompt for speech recognition models, so that they expect the words pilots use with this controller.
