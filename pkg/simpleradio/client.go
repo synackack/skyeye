@@ -27,6 +27,8 @@ type Transmission struct {
 	ClientName string
 	// UnitID is the in-game ID of the unit that the SRS client is bound to, or zero if it is unknown.
 	UnitID uint64
+	// Radio is the frequency on which the audio was received. It is empty on transmissions to send.
+	Radio types.Radio
 	// Audio sample for the transmission.
 	Audio Audio
 }
@@ -88,8 +90,10 @@ func NewClient(config types.ClientConfiguration) (*Client, error) {
 	guid := types.NewGUID()
 
 	receivers := make(map[types.Radio]*receiver, len(config.Radios))
-	for _, radio := range config.Radios {
-		receivers[radio] = &receiver{}
+	if !config.TransmitOnly {
+		for _, radio := range config.Radios {
+			receivers[radio] = &receiver{}
+		}
 	}
 
 	client := &Client{

@@ -27,6 +27,8 @@ type Caller struct {
 	Name string
 	// UnitID is the in-game ID of the client's aircraft, or zero.
 	UnitID uint64
+	// Frequency is the frequency of the call in MHz, or zero if it is unknown.
+	Frequency float64
 }
 
 // Link hands requests to the mission script as small text files in a folder that both can reach.
@@ -57,8 +59,8 @@ func (l *Link) Send(at time.Time, caller Caller, request *Request) error {
 		return ErrNoMission
 	}
 	l.serial++
-	content := fmt.Sprintf("at=%d\nplayer=%s\nunit=%d\ncallsign=%s\nrequest=%s\nkind=%s\nargs=%s\n",
-		at.Unix(), clean(caller.Name), caller.UnitID, clean(request.Callsign), request.Kind, request.Task, clean(request.Args))
+	content := fmt.Sprintf("at=%d\nplayer=%s\nunit=%d\ncallsign=%s\nrequest=%s\nkind=%s\nargs=%s\nfreq=%.3f\n",
+		at.Unix(), clean(caller.Name), caller.UnitID, clean(request.Callsign), request.Kind, request.Task, clean(request.Args), caller.Frequency)
 	path := filepath.Join(l.folder, fmt.Sprintf("request-%d-%d.txt", at.UnixMilli(), l.serial))
 	// The script must never see half a file, so the file gets its real name when it is complete.
 	temporary := path + ".tmp"

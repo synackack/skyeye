@@ -2,7 +2,7 @@
 name: Fork
 on:
   push:
-    branches: [personal-calls, cricket]
+    branches: [personal-calls, cricket, cricket-cas]
   workflow_dispatch:
 permissions: {}
 jobs:

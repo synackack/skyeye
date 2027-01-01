@@ -1,5 +1,5 @@
 // Command cricket listens on the radio for calls to an airborne battlefield controller, and hands them to a script in the
-// running mission. It never talks: the mission answers. It runs beside skyeye and shares nothing with it but the speech
+// running mission. It never talks: the mission answers. At most it plays gunfire behind the voice of the mission. It runs beside skyeye and shares nothing with it but the speech
 // model's file.
 package main
 
@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -46,6 +47,9 @@ func loadConfig() (*viper.Viper, error) {
 	flags.String("srs-server-address", "localhost:5002", "Address of the SRS server")
 	flags.String("srs-eam-password", "", "SRS external AWACS mode password")
 	flags.StringSlice("srs-frequencies", []string{"267.0AM", "132.0AM", "30.0FM"}, "List of SRS frequencies to listen on")
+	flags.StringSlice("fac-callsigns", []string{"Lobo", "Boxer", "Swamp", "Gator", "Bison", "Beaver"}, "Callsigns of the forward air controllers")
+	flags.StringSlice("fac-frequencies", []string{}, "List of SRS frequencies of the forward air controllers. Without any, calls to them are not understood")
+	flags.String("gunfire-client-name", "Gunfire", "Name in the SRS client list while gunfire is played. Empty for no gunfire")
 	flags.String("whisper-model", "", "Path to whisper.cpp model")
 	flags.String("link-folder", "", "Folder through which the mission script takes requests")
 	flags.StringSlice("sectors", []string{}, "Names of places that pilots use in requests")
@@ -76,6 +80,26 @@ type listener struct {
 	recognizer recognizer.Recognizer
 	parser     *battlefield.Parser
 	link       *battlefield.Link
+	// facRecognizer expects the calls to forward air controllers.
+	facRecognizer recognizer.Recognizer
+	facs          *battlefield.FACs
+	// facRadios are the frequencies of the forward air controllers.
+	facRadios []srs.Radio
+}
+
+// isFAC returns true if the radio is on a frequency of the forward air controllers.
+func (l *listener) isFAC(radio srs.Radio) bool {
+	return slices.ContainsFunc(l.facRadios, radio.IsSameFrequency)
+}
+
+// parse finds the request in a text, if there is one.
+func (l *listener) parse(text string, isFAC bool) *battlefield.Request {
+	if len(l.facRadios) > 0 {
+		if request := l.facs.Parse(text, isFAC); request != nil || isFAC {
+			return request
+		}
+	}
+	return l.parser.Parse(text)
 }
 
 // handle recognizes one transmission and hands over the request in it, if there is one.
@@ -83,19 +107,25 @@ func (l *listener) handle(ctx context.Context, transmission simpleradio.Transmis
 	at := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, recognitionTimeout)
 	defer cancel()
-	text, err := l.recognizer.Recognize(ctx, transmission.Audio, true)
+	isFAC := l.isFAC(transmission.Radio)
+	ears := l.recognizer
+	if isFAC {
+		ears = l.facRecognizer
+	}
+	text, err := ears.Recognize(ctx, transmission.Audio, true)
 	if err != nil {
 		log.Error().Err(err).Msg("error recognizing audio sample")
 		return
 	}
-	logger := log.With().Str("client", transmission.ClientName).Uint64("unit", transmission.UnitID).Str("text", strings.TrimSpace(text)).Stringer("clockTime", time.Since(at)).Logger()
-	request := l.parser.Parse(text)
+	megahertz := transmission.Radio.Frequency / 1e6
+	logger := log.With().Str("client", transmission.ClientName).Float64("frequency", megahertz).Uint64("unit", transmission.UnitID).Str("text", strings.TrimSpace(text)).Stringer("clockTime", time.Since(at)).Logger()
+	request := l.parse(text, isFAC)
 	if request == nil {
 		logger.Info().Msg("recognized audio, no request")
 		return
 	}
 	logger = logger.With().Any("request", request).Logger()
-	err = l.link.Send(at, battlefield.Caller{Name: transmission.ClientName, UnitID: transmission.UnitID}, request)
+	err = l.link.Send(at, battlefield.Caller{Name: transmission.ClientName, UnitID: transmission.UnitID, Frequency: megahertz}, request)
 	switch {
 	case errors.Is(err, battlefield.ErrNoMission):
 		logger.Warn().Msg("recognized audio, but the running mission takes no requests")
@@ -115,6 +145,15 @@ func (l *listener) run(ctx context.Context) {
 			l.handle(ctx, transmission)
 		}
 	}
+}
+
+// radiosFrom reads a list of frequencies such as "267.0AM".
+func radiosFrom(frequencies []string) []srs.Radio {
+	radios := make([]srs.Radio, 0, len(frequencies))
+	for _, frequency := range cli.LoadFrequencies(frequencies) {
+		radios = append(radios, srs.Radio{Frequency: frequency.Frequency.Hertz(), Modulation: frequency.Modulation})
+	}
+	return radios
 }
 
 func main() {
@@ -139,25 +178,31 @@ func main() {
 		coalition = coalitions.Red
 	}
 
-	radios := make([]srs.Radio, 0)
-	for _, frequency := range cli.LoadFrequencies(list(v, "srs-frequencies")) {
-		radios = append(radios, srs.Radio{Frequency: frequency.Frequency.Hertz(), Modulation: frequency.Modulation})
+	facRadios := radiosFrom(list(v, "fac-frequencies"))
+	radios := append(radiosFrom(list(v, "srs-frequencies")), facRadios...)
+	facCallsigns := list(v, "fac-callsigns")
+	// The voices of the mission must not be taken for pilots, and neither must the gunfire.
+	ignored := append(list(v, "ignored-client-names"), facCallsigns...)
+	gunner := v.GetString("gunfire-client-name")
+	if gunner != "" {
+		ignored = append(ignored, gunner)
 	}
 
 	model, err := whisper.New(v.GetString("whisper-model"))
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to load whisper model")
 	}
-	radio, err := simpleradio.NewClient(srs.ClientConfiguration{
+	config := srs.ClientConfiguration{
 		Address:                   v.GetString("srs-server-address"),
 		ConnectionTimeout:         10 * time.Second,
 		ClientName:                v.GetString("client-name"),
 		ExternalAWACSModePassword: v.GetString("srs-eam-password"),
 		Coalition:                 coalition,
 		Radios:                    radios,
-		IgnoredClientNames:        list(v, "ignored-client-names"),
+		IgnoredClientNames:        ignored,
 		Mute:                      true,
-	})
+	}
+	radio, err := simpleradio.NewClient(config)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to connect to SRS")
 	}
@@ -168,6 +213,10 @@ func main() {
 		recognizer: recognizer.NewWhisperRecognizer(&model, callsign, recognizer.WithPrompt(battlefield.Prompt(callsign, list(v, "sectors")))),
 		parser:     battlefield.NewParser(callsign),
 		link:       battlefield.NewLink(v.GetString("link-folder")),
+
+		facRecognizer: recognizer.NewWhisperRecognizer(&model, callsign, recognizer.WithPrompt(battlefield.FACPrompt(facCallsigns))),
+		facs:          battlefield.NewFACs(callsign, facCallsigns),
+		facRadios:     facRadios,
 	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -179,6 +228,10 @@ func main() {
 	}()
 	var wg sync.WaitGroup
 	wg.Go(func() { l.run(ctx) })
+	if gunner != "" && len(facRadios) > 0 {
+		config.ClientName, config.Mute, config.TransmitOnly = gunner, false, true
+		wg.Go(func() { playGunfire(ctx, l.link, config) })
+	}
 	if err := radio.Run(ctx, &wg); err != nil && !errors.Is(err, context.Canceled) {
 		cancel()
 		log.Error().Err(err).Msg("error running SRS client")

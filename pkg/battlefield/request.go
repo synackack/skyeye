@@ -42,7 +42,8 @@ type Request struct {
 	Callsign string
 	// Kind is what the pilot asks for.
 	Kind Kind
-	// Task narrows a [Tasking] request down to one kind of task. It is empty if the controller should choose.
+	// Task narrows a [Tasking] request down to one kind of task. It is empty if the controller should choose. In a [FAC]
+	// request it is the call to the forward air controller.
 	Task string
 	// Args is everything after the callsign in lower case, for example to find the name of a sector.
 	Args string
@@ -97,7 +98,7 @@ var acknowledgements = []string{"roger", "wilco", "copy", "copied", "thanks", "t
 var triggers = []string{
 	"request", "requesting", "requests", "say", "cancel", "drop", "need", "needs", "want", "wants", "looking", "ready",
 	"radio", "comm", "comms", "how", "repeat", "roger", "wilco", "copy", "thanks", "thank", "check", "checking", "with",
-	"tasking", "nearest", "closest", "jamming", "music", "smoke", "what", "whats", "where", "wheres",
+	"tasking", "nearest", "closest", "jamming", "music", "smoke", "what", "whats", "where", "wheres", "target", "targets",
 }
 
 type words []string

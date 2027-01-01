@@ -45,6 +45,7 @@ func TestParse(t *testing.T) {
 		{"'TRICKISH', HITMAN 1-1, REQUEST SMOKE.", "hitman 1 1", Smoke, ""},
 		{"TRICKERS, HITMAN 1-1, RADIO CHECK.", "hitman 1 1", RadioCheck, ""},
 		{"Cricket, Hitman 1-1, say nearest tagbit.", "hitman 1 1", Targets, ""},
+		{"Crickett, Hitman 1-1, sanguris target.", "hitman 1 1", Targets, ""},
 		{"Cricket, Hitman 1-1, say nearest tanker.", "hitman 1 1", SayAgain, ""},
 		{"Cricket.", "", SayAgain, ""},
 	}

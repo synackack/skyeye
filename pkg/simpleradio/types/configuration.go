@@ -28,6 +28,8 @@ type ClientConfiguration struct {
 	// that talks on the same frequencies. If any names are set, clients that the SRS server has not announced yet are
 	// ignored too, because their names are not known.
 	IgnoredClientNames []string
+	// TransmitOnly is true if the client should not listen. It then talks over others, like a noise in the background.
+	TransmitOnly bool
 	// Mute is true if the client should not transmit.
 	Mute bool
 }

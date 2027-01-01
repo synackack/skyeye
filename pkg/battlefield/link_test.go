@@ -23,7 +23,7 @@ func TestSend(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(folder, missionFile), []byte("cricket=1\n"), fileMode))
 	link := NewLink(folder)
 	at := time.UnixMilli(1_798_000_000_123)
-	caller := Caller{Name: "Vi\nper | 1=2", UnitID: 16777300}
+	caller := Caller{Name: "Vi\nper | 1=2", UnitID: 16777300, Frequency: 267}
 	require.NoError(t, link.Send(at, caller, &Request{Callsign: "hitman 1 1", Kind: Tasking, Task: "sead", Args: "request sead"}))
 	require.NoError(t, link.Send(at, caller, &Request{Kind: RadioCheck}))
 
@@ -32,7 +32,7 @@ func TestSend(t *testing.T) {
 	assert.Equal(t, "request-1798000000123-1.txt", filepath.Base(files[0]))
 	content, err := os.ReadFile(files[0])
 	require.NoError(t, err)
-	assert.Equal(t, "at=1798000000\nplayer=Viper | 1=2\nunit=16777300\ncallsign=hitman 1 1\nrequest=tasking\nkind=sead\nargs=request sead\n", string(content))
+	assert.Equal(t, "at=1798000000\nplayer=Viper | 1=2\nunit=16777300\ncallsign=hitman 1 1\nrequest=tasking\nkind=sead\nargs=request sead\nfreq=267.000\n", string(content))
 }
 
 func TestSendWithoutMission(t *testing.T) {

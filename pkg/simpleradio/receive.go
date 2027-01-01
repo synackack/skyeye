@@ -103,6 +103,12 @@ const minRxDuration = 1 * time.Second // 1s is whisper.cpp's minimum duration, i
 // publishing a single transmission multiple times if it was broadcast on
 // multiple radios.
 func (c *Client) receiverFor(packet *voice.Packet) *receiver {
+	_, receiver := c.radioFor(packet)
+	return receiver
+}
+
+// radioFor returns the client's first radio that hears the packet, and its receiver.
+func (c *Client) radioFor(packet *voice.Packet) (types.Radio, *receiver) {
 	for _, frequency := range packet.Frequencies {
 		packetRadio := types.Radio{
 			Frequency:   frequency.Frequency,
@@ -111,11 +117,11 @@ func (c *Client) receiverFor(packet *voice.Packet) *receiver {
 		}
 		for radio, receiver := range c.receivers {
 			if packetRadio.IsSameFrequency(radio) {
-				return receiver
+				return radio, receiver
 			}
 		}
 	}
-	return nil
+	return types.Radio{}, nil
 }
 
 // receiveVoice listens for incoming UDP voice packets, decodes them into VoicePacket structs, and routes them to the out channel for audio decoding.
