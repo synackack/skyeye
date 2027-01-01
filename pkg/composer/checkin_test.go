@@ -38,6 +38,7 @@ func TestComposePigeonsResponse(t *testing.T) {
 		{brevity.PigeonsResponse{Status: brevity.PigeonsHome, Name: "Ramstein", Vector: vector}, "VIPER 1 1, pigeons Ramstein 0 6 5, 85."},
 		{brevity.PigeonsResponse{Status: brevity.PigeonsDivert, Name: "Hahn", Vector: vector}, "VIPER 1 1, divert Hahn, 0 6 5, 85."},
 		{brevity.PigeonsResponse{Status: brevity.PigeonsDivert, Name: "Hahn", Vector: vector, LostHomePlate: "Sembach"}, "VIPER 1 1, negative Sembach. Divert Hahn, 0 6 5, 85."},
+		{brevity.PigeonsResponse{Status: brevity.PigeonsDivert, Name: "Hahn", Vector: vector, IsShortRunway: true}, "VIPER 1 1, divert Hahn, 0 6 5, 85. Caution, short runway."},
 		{brevity.PigeonsResponse{Status: brevity.PigeonsNoDivert, LostHomePlate: "Sembach"}, "VIPER 1 1, negative Sembach. No divert field."},
 		{brevity.PigeonsResponse{Status: brevity.PigeonsNoDivert}, "VIPER 1 1, unable, no divert field."},
 		{brevity.PigeonsResponse{Status: brevity.PigeonsNoHomePlate}, "VIPER 1 1, unable, no home plate."},

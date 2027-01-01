@@ -51,7 +51,8 @@ func (c *Controller) HandlePigeons(ctx context.Context, request *brevity.Pigeons
 	c.calls <- NewCall(ctx, response)
 }
 
-// HandleDivert handles a DIVERT request by reporting the bearing and range to the nearest friendly airfield.
+// HandleDivert handles a DIVERT request by reporting the bearing and range to the nearest friendly place where the
+// player's aircraft can land.
 func (c *Controller) HandleDivert(ctx context.Context, request *brevity.DivertRequest) {
 	log.Debug().Str("callsign", request.Callsign).Type("type", request).Msg("handling request")
 	response, trackfile, state := c.preparePigeons(ctx, request.Callsign)
@@ -100,13 +101,14 @@ func (c *Controller) answerPigeons(response *brevity.PigeonsResponse, trackfile 
 }
 
 func (c *Controller) answerDivert(response *brevity.PigeonsResponse, trackfile *trackfiles.Trackfile, state *missionstate.State) {
-	data, ok := encyclopedia.GetAircraftData(trackfile.Contact.ACMIName)
-	isHelicopter := ok && data.Category() == brevity.RotaryWing
-	place, ok := state.NearestField(trackfile.LastKnown().Point, c.coalition, isHelicopter)
+	landing := encyclopedia.GetLanding(trackfile.Contact.ACMIName)
+	place, isShort, ok := state.Divert(trackfile.LastKnown().Point, c.coalition, landing)
 	if !ok {
 		response.Status = brevity.PigeonsNoDivert
 		return
 	}
+	log.Info().Str("aircraft", trackfile.Contact.ACMIName).Str("field", place.Name).Bool("short", isShort).Msg("selected divert field")
+	response.IsShortRunway = isShort
 	c.setPigeons(response, trackfile, place, brevity.PigeonsDivert)
 }
 

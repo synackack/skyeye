@@ -130,6 +130,8 @@ func TestParserPigeonsAndDivert(t *testing.T) {
 		{text: "anyface, Eagle 1-1, pigeons to the Roosevelt.", expected: pigeons("roosevelt")},
 		{text: "anyface, Eagle 1-1, request divert.", expected: divert},
 		{text: "anyface, Eagle 1-1, divert", expected: divert},
+		{text: "anyface, Eagle 1-1, request a BRT.", expected: divert},
+		{text: "anyface, Eagle 1-1, requests 'DIVERCT'", expected: divert},
 		{text: "anyface, Eagle 1-1, requesting nearest divert field", expected: divert},
 	}
 	runParserTestCases(t, New(TestCallsign, []string{}, true), testCases, func(t *testing.T, test parserTestCase, request any) {

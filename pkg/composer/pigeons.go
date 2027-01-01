@@ -25,6 +25,9 @@ func (c *Composer) ComposePigeonsResponse(response brevity.PigeonsResponse) Natu
 	case brevity.PigeonsDivert:
 		reply.WriteBoth(divert + " " + response.Name + ", ")
 		reply.WriteResponse(composeBearingAndRange(response.Vector))
+		if response.IsShortRunway {
+			reply.WriteBoth(" Caution, short runway.")
+		}
 	case brevity.PigeonsNoDivert:
 		reply.WriteBoth(noDivert)
 	case brevity.PigeonsNoHomePlate:

@@ -248,7 +248,7 @@ Remarks:
 
 Keyword: `DIVERT`
 
-Function: The GCI gives you the magnetic bearing and range to the nearest friendly airfield. Helicopters can also be sent to a helicopter base.
+Function: The GCI gives you the magnetic bearing and range to the nearest friendly airfield with a runway that is long enough for your aircraft. Helicopters can also be sent to a helicopter base, and carrier aircraft to a carrier. If no runway is long enough, you get the longest one and the words "caution, short runway".
 
 ```
 VIPER 1-1: "Darkstar, Viper One One, request divert."

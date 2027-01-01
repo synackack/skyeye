@@ -28,19 +28,46 @@ local function quote(s)
     return '"' .. tostring(s):gsub('[%c"\\]', function(c) return string.format('\\u%04x', c:byte()) end) .. '"'
 end
 
+-- The length of the longest runway in meters. Runways don't change, so each airfield is asked once. Some maps have helipads
+-- that DCS calls airfields: they have no runway and get 0. If DCS gives no answer, nothing is written.
+local lengths = {}
+local function runway(base)
+    local name = base:getName()
+    if lengths[name] == nil then
+        local ok, runways = pcall(base.getRunways, base)
+        if not ok or type(runways) ~= 'table' then return nil end
+        local longest = 0
+        for _, r in pairs(runways) do longest = math.max(longest, r.length or 0) end
+        lengths[name] = longest
+    end
+    return lengths[name]
+end
+
+-- A mission can give a ship the name of a sister ship, such as an Eisenhower of the Roosevelt's type. Names that the mission
+-- editor makes up, such as "Naval-1-1", are not fit for the radio, so those ships go by their type.
+local function shipName(base, desc)
+    local name = base:getName()
+    if not name or name == '' or name:find('^Naval') or name:find('^Ship') or name:find('%-%d+%-%d+$') or not name:find('%a%a%a') then
+        return desc.displayName
+    end
+    return name
+end
+
 -- Everything below reads objects that can be destroyed at any time, so callers use pcall.
 local function describe(base)
     local desc = base:getDesc()
     local kind = KINDS[desc.category]
     if not kind then return nil end
     local lat, lon = coord.LOtoLL(base:getPoint())
-    local name = kind == 'ship' and desc.displayName or base:getName()
-    return { name = name, kind = kind, side = base:getCoalition(), lat = lat, lon = lon }
+    local name = kind == 'ship' and shipName(base, desc) or base:getName()
+    return { name = name, kind = kind, side = base:getCoalition(), lat = lat, lon = lon,
+        runway = kind == 'airfield' and runway(base) or nil }
 end
 
 local function encode(place, lost)
-    return string.format('{"name":%s,"kind":"%s","side":%d,"lat":%.6f,"lon":%.6f%s}',
-        quote(place.name), place.kind, place.side, place.lat, place.lon, lost and ',"lost":true' or '')
+    return string.format('{"name":%s,"kind":"%s","side":%d,"lat":%.6f,"lon":%.6f%s%s}',
+        quote(place.name), place.kind, place.side, place.lat, place.lon,
+        place.runway and string.format(',"runway":%d', math.floor(place.runway)) or '', lost and ',"lost":true' or '')
 end
 
 local function nearestBase(point, side)

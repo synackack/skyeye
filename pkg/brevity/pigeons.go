@@ -11,7 +11,8 @@ func (r PigeonsRequest) String() string {
 	return "PIGEONS " + r.Destination + " for " + r.Callsign
 }
 
-// DivertRequest is a request for the magnetic bearing and range to the nearest friendly airfield.
+// DivertRequest is a request for the magnetic bearing and range to the nearest friendly place where the aircraft can
+// land.
 type DivertRequest struct {
 	Callsign string
 }
@@ -36,7 +37,7 @@ const (
 	PigeonsNoDivert
 	// PigeonsHome means Name and Vector give the requested ship or airfield.
 	PigeonsHome
-	// PigeonsDivert means Name and Vector give the nearest friendly airfield.
+	// PigeonsDivert means Name and Vector give the nearest friendly place where the aircraft can land.
 	PigeonsDivert
 )
 
@@ -46,6 +47,8 @@ type PigeonsResponse struct {
 	Status   PigeonsStatus
 	// LostHomePlate is the name of the player's home plate if it has been captured or destroyed, otherwise empty.
 	LostHomePlate string
+	// IsShortRunway is true if no friendly runway is long enough for the aircraft, and Name is the longest one.
+	IsShortRunway bool
 	// Name of the ship or airfield.
 	Name string
 	// Vector to the ship or airfield.

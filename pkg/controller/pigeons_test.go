@@ -67,4 +67,33 @@ func TestPigeonsAndDivert(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, brevity.PigeonsDivert, response.Status)
 	assert.Equal(t, "Ramstein", response.Name)
+	assert.False(t, response.IsShortRunway)
+}
+
+func TestDivert_HelipadReportedAsAirfield(t *testing.T) {
+	t.Parallel()
+	h := newControllerTestHarness(t, nil)
+	path := filepath.Join(t.TempDir(), "state.json")
+	h.ctrl.SetMissionStateFile(path)
+	h.insertAircraft(t, "Cyclops 1-2", "F-100D", coalitions.Blue, playerPoint)
+	h.insertAircraft(t, "Dodge 1-1", "AH-64D_BLK_II", coalitions.Blue, playerPoint)
+	divert := func(callsign string) brevity.PigeonsResponse {
+		h.ctrl.HandleDivert(h.ctx, &brevity.DivertRequest{Callsign: callsign})
+		response, ok := h.expectResponse(t).(brevity.PigeonsResponse)
+		require.True(t, ok)
+		require.Equal(t, brevity.PigeonsDivert, response.Status)
+		return response
+	}
+	const pad = `{"name":"H FRG 04","kind":"airfield","side":2,"lat":40.15,"lon":30.1,"runway":0}`
+	require.NoError(t, os.WriteFile(path, []byte(`{"version":1,"players":[],"places":[`+pad+`,
+		{"name":"Fritzlar","kind":"airfield","side":2,"lat":40.3,"lon":30.1,"runway":882},
+		{"name":"Hamburg","kind":"airfield","side":2,"lat":40.6,"lon":30.1,"runway":2949}]}`), 0o600))
+	assert.Equal(t, "Hamburg", divert("cyclops 1 2").Name)
+	assert.Equal(t, "H FRG 04", divert("dodge 1 1").Name)
+
+	require.NoError(t, os.WriteFile(path, []byte(`{"version":1,"players":[],"places":[`+pad+`,
+		{"name":"Fritzlar","kind":"airfield","side":2,"lat":40.3,"lon":30.1,"runway":882}]}`), 0o600))
+	response := divert("cyclops 1 2")
+	assert.Equal(t, "Fritzlar", response.Name)
+	assert.True(t, response.IsShortRunway)
 }

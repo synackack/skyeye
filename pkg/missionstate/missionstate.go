@@ -10,9 +10,7 @@ import (
 	"time"
 
 	"github.com/dharmab/skyeye/pkg/coalitions"
-	"github.com/dharmab/skyeye/pkg/spatial"
 	"github.com/hbollon/go-edlib"
-	"github.com/martinlindhe/unit"
 	"github.com/paulmach/orb"
 )
 
@@ -44,6 +42,9 @@ type Place struct {
 	Coalition coalitions.Coalition `json:"side"`
 	Latitude  float64              `json:"lat"`
 	Longitude float64              `json:"lon"`
+	// Runway is the length of the longest runway in meters, zero if an airfield has none, or nil if it is not known. Some maps
+	// contain helipads that DCS reports as airfields.
+	Runway *float64 `json:"runway"`
 	// Lost is true if this is a player's home plate and it was captured or destroyed.
 	Lost bool `json:"lost"`
 }
@@ -135,22 +136,4 @@ func similarity(a, b string) float32 {
 		return 0
 	}
 	return v
-}
-
-// NearestField returns the coalition's nearest airfield. Helicopters can also use helicopter bases.
-func (s *State) NearestField(origin orb.Point, coalition coalitions.Coalition, isHelicopter bool) (Place, bool) {
-	var nearest Place
-	var nearestDistance unit.Length
-	found := false
-	for _, place := range s.Places {
-		isUsable := place.Kind == Airfield || place.Kind == FARP && isHelicopter
-		if place.Coalition != coalition || !isUsable {
-			continue
-		}
-		distance := spatial.Distance(origin, place.Point())
-		if !found || distance < nearestDistance {
-			nearest, nearestDistance, found = place, distance, true
-		}
-	}
-	return nearest, found
 }

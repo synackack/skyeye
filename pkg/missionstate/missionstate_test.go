@@ -102,17 +102,3 @@ func TestFind(t *testing.T) {
 		assert.False(t, ok, text)
 	}
 }
-
-func TestNearestField(t *testing.T) {
-	t.Parallel()
-	state := loadSample(t)
-	near := orb.Point{7.7, 49.41}
-	place, ok := state.NearestField(near, coalitions.Blue, false)
-	require.True(t, ok)
-	assert.Equal(t, "Ramstein", place.Name)
-	place, ok = state.NearestField(near, coalitions.Blue, true)
-	require.True(t, ok)
-	assert.Equal(t, "FARP London", place.Name)
-	_, ok = (&State{}).NearestField(near, coalitions.Blue, true)
-	assert.False(t, ok)
-}
